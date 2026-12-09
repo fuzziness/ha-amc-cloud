@@ -9,8 +9,7 @@ AMC_CENTRAL_USERNAME, AMC_CENTRAL_PASSWORD. Missing passwords are asked.
     python tools/amc_probe.py arm group_0 --allow-commands
     python tools/amc_probe.py disarm central --allow-commands
 
-Every message, unredacted, is appended to captures/<timestamp>.jsonl (the
-folder is git-ignored): run tools/anonymize.py on it before sharing anything.
+Raw recording is off unless --capture is requested. Treat capture files as secrets.
 Commands that change the state of the alarm need --allow-commands.
 """
 
@@ -18,6 +17,8 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+from collections.abc import Callable, Iterator
+from contextlib import AsyncExitStack, contextmanager
 from datetime import UTC, datetime
 import getpass
 import json
@@ -26,6 +27,7 @@ import os
 from pathlib import Path
 import sys
 from typing import Any
+from uuid import uuid4
 
 import aiohttp
 
@@ -67,21 +69,25 @@ def parse_target(value: str) -> Target:
     return WHOLE_CENTRAL if value == "central" else PartitionRef.from_key(value)
 
 
-class Recorder:
-    def __init__(self) -> None:
-        folder = ROOT / "captures"
-        folder.mkdir(exist_ok=True)
-        stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
-        self.path = folder / f"{stamp}.jsonl"
-        self.file = self.path.open("a", encoding="utf-8")
+@contextmanager
+def capture(folder: Path) -> Iterator[Callable[[str, dict[str, Any]], None]]:
+    folder.mkdir(mode=0o700, exist_ok=True)
+    directory = os.open(folder, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        os.fchmod(directory, 0o700)
+        name = f"{uuid4().hex}.jsonl"
+        descriptor = os.open(name, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600, dir_fd=directory)
+    finally:
+        os.close(directory)
+    with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
+        print(f"Recording private raw traffic to {folder / name}")
 
-    def __call__(self, direction: str, message: dict[str, Any]) -> None:
-        record = {"t": datetime.now(UTC).isoformat(), "dir": direction, "data": message}
-        self.file.write(json.dumps(record, ensure_ascii=False) + "\n")
-        self.file.flush()
-        if direction == "in" and message.get("command") == "applyPatch":
-            for op in message.get("patch") or []:
-                print(f"  patch {op.get('op')} {op.get('path')} = {json.dumps(op.get('value'))}")
+        def record(direction: str, message: dict[str, Any]) -> None:
+            row = {"t": datetime.now(UTC).isoformat(), "dir": direction, "data": message}
+            stream.write(json.dumps(row, ensure_ascii=False) + "\n")
+            stream.flush()
+
+        yield record
 
 
 def show(snapshot: CentralSnapshot | None) -> None:
@@ -89,21 +95,18 @@ def show(snapshot: CentralSnapshot | None) -> None:
         print("(no state yet)")
         return
     print(
-        f"{snapshot.name}: model {snapshot.model}, firmware {snapshot.firmware}, "
+        f"Model {snapshot.model}, firmware {snapshot.firmware}, "
         f"protocol v{snapshot.protocol_version}"
     )
     for p in snapshot.partitions:
-        print(
-            f"  {p.key:<8} {p.name:<24} {p.arm_state:<10} "
-            f"alarm={p.alarm} fault={p.fault} ready={p.ready}"
-        )
+        print(f"  {p.key:<8} {p.arm_state:<10} alarm={p.alarm} fault={p.fault} ready={p.ready}")
     for z in snapshot.zones:
         print(
-            f"  zone_{z.index:<3} {z.name:<24} open={z.open} alarm={z.alarm} "
+            f"  zone_{z.index:<3} open={z.open} alarm={z.alarm} "
             f"fault={z.fault} bypassed={z.bypassed} armed={z.armed}"
         )
     for s in snapshot.system:
-        print(f"  sys_{s.index:<4} {s.name:<24} {s.kind:<13} fault={s.fault} level={s.level}")
+        print(f"  sys_{s.index:<4} {s.kind:<13} fault={s.fault} level={s.level}")
 
 
 async def main() -> int:
@@ -112,7 +115,8 @@ async def main() -> int:
     parser.add_argument("target", nargs="?", help="group_N, area_N or central")
     parser.add_argument("--allow-commands", action="store_true")
     parser.add_argument("--debug", action="store_true")
-    parser.add_argument("--dump", action="store_true", help="print the snapshot as JSON")
+    parser.add_argument("--capture", action="store_true", help="save raw traffic including secrets")
+    parser.add_argument("--dump", action="store_true", help="print anonymous snapshot data as JSON")
     args = parser.parse_args()
     logging.basicConfig(level=logging.DEBUG if args.debug else logging.INFO)
 
@@ -128,9 +132,9 @@ async def main() -> int:
         username=setting("AMC_CENTRAL_USERNAME"),
         password=setting("AMC_CENTRAL_PASSWORD", secret=True),
     )
-    recorder = Recorder()
-    print(f"Recording to {recorder.path}")
-    async with aiohttp.ClientSession() as websession:
+    async with AsyncExitStack() as stack:
+        websession = await stack.enter_async_context(aiohttp.ClientSession())
+        recorder = stack.enter_context(capture(ROOT / "captures")) if args.capture else None
         client = AmcCloudClient(
             websession,
             setting("AMC_EMAIL"),
@@ -141,14 +145,19 @@ async def main() -> int:
         try:
             snapshot = await client.connect()
         except UnsupportedProtocolError as err:
-            print(f"{err}. The reply is recorded in {recorder.path}: see CONTRIBUTING.md.")
+            print(f"{err}. See CONTRIBUTING.md for compatibility reports.")
             return 1
         except AmcError as err:
             print(f"{type(err).__name__}: {err}")
             return 1
         show(snapshot)
         if args.dump:
-            print(json.dumps(snapshot.as_dict(), indent=2, default=str))
+            data = snapshot.as_dict()
+            del data["name"], data["central_id"]
+            for section in ("partitions", "zones", "system"):
+                for item in data[section]:
+                    del item["name"]
+            print(json.dumps(data, indent=2, default=str))
         if args.action == "snapshot":
             await client.close()
             return 0

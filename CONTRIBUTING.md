@@ -57,7 +57,9 @@ cp /dev/null .env   # then add AMC_EMAIL, AMC_PASSWORD, AMC_CENTRAL_ID,
 .venv/bin/python tools/amc_probe.py arm group_1 --allow-commands
 ```
 
-Every message is recorded in `captures/`. Commands that change the alarm state
+Raw recording is off by default. Add `--capture` only when collecting protocol
+evidence: it writes credentials and activity to a private file in `captures/`.
+Do not share that file. Commands that change the alarm state
 require `--allow-commands`: agree with whoever lives in the house first.
 
 ## Adding a protocol version
@@ -66,7 +68,7 @@ The cloud session, the transport and the patch mechanism are shared. A protocol
 version only describes how the central document is laid out and which fields a
 command needs. To add version N:
 
-1. **Capture** a full `getStates` and some patches with `tools/amc_probe.py`
+1. **Capture** a full `getStates` and some patches with `tools/amc_probe.py listen --capture`
    (it already connects: the version check happens after loading the state, so
    `snapshot` will fail with "not supported" but the capture is written).
 2. **Anonymise** it into `tests/fixtures/vN/get_states_full.json` with
