@@ -82,6 +82,8 @@ class Anonymizer:
         return value
 
     def rewrite(self, value: Any, key: str | None = None) -> Any:
+        if key in REPLACEMENTS and value is not None:
+            return REPLACEMENTS[key]
         if isinstance(value, dict):
             result: dict[str, Any] = {}
             for item_key, item in value.items():
@@ -96,8 +98,6 @@ class Anonymizer:
             return result
         if isinstance(value, list):
             return [self.rewrite(item, key) for item in value]
-        if key in REPLACEMENTS and isinstance(value, str):
-            return REPLACEMENTS[key]
         if key == "realName" and isinstance(value, str):
             return "Home"
         if isinstance(value, str):
