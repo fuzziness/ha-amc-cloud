@@ -71,7 +71,8 @@ def test_set_state_fields(version: int, arm: bool, target: object) -> None:
     assert {"group", "index", "state"} <= fields.keys()
     assert "command" not in fields
     assert "token" not in fields
-    assert (fields["state"] is not None) is arm
+    # The cloud only acts on JSON booleans: 1 and null are silently ignored.
+    assert fields["state"] is arm
 
 
 def test_unknown_version_is_refused() -> None:

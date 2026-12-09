@@ -94,14 +94,14 @@ def test_hidden_entries_are_skipped() -> None:
 @pytest.mark.parametrize(
     ("target", "arm", "expected"),
     [
-        pytest.param(GROUP_1, True, {"group": 0, "index": 1, "state": 1}, id="arm-group"),
+        pytest.param(GROUP_1, True, {"group": 0, "index": 1, "state": True}, id="arm-group"),
         pytest.param(
             PartitionRef(PartitionKind.AREA, 2),
             False,
-            {"group": 1, "index": 2, "state": None},
+            {"group": 1, "index": 2, "state": False},
             id="disarm-area",
         ),
-        pytest.param(WHOLE_CENTRAL, True, {"group": -1, "index": -1, "state": 1}, id="central"),
+        pytest.param(WHOLE_CENTRAL, True, {"group": -1, "index": -1, "state": True}, id="central"),
     ],
 )
 def test_set_state_fields(target: object, arm: bool, expected: dict[str, object]) -> None:

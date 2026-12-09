@@ -80,7 +80,7 @@ async def test_arm_partition(
     )
     await fake_cloud.wait_for("setStates")
     sent = fake_cloud.sent("setStates")[0]
-    assert (sent["group"], sent["index"], sent["state"]) == (0, 1, 1)
+    assert (sent["group"], sent["index"], sent["state"]) == (0, 1, True)
 
 
 async def test_disarm_central_disarms_armed_partitions(
@@ -92,7 +92,7 @@ async def test_disarm_central_disarms_armed_partitions(
     await fake_cloud.wait_for("setStates", count=4)
     targets = {(m["group"], m["index"]) for m in fake_cloud.sent("setStates")}
     assert targets == {(0, 0), (1, 0), (1, 1), (1, 2)}
-    assert all(m["state"] is None for m in fake_cloud.sent("setStates"))
+    assert all(m["state"] is False for m in fake_cloud.sent("setStates"))
 
 
 async def test_code_is_checked(

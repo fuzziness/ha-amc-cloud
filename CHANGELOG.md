@@ -5,6 +5,23 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-09
+
+### Fixed
+
+- Arming and disarming did nothing: the commands sent `1` and `null`, which the
+  AMC cloud ignores. They now send `true` and `false` (tested on an X412/3.73).
+- State messages from the cloud are applied in the order they arrive, so a
+  reply can no longer overwrite a newer push.
+- A summary reply can no longer set up the entities, and a full-state push
+  restores availability without waiting for the next reload.
+- `tools/anonymize.py` redacts sensitive fields whatever their value type.
+
+### Changed
+
+- Debug logs show only the names of the commands, never their content.
+- Zones are looked up by index; partition membership parsing is simpler.
+
 ## [0.1.1] - 2026-12-09
 
 ### Changed

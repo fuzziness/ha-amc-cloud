@@ -65,8 +65,9 @@ _LEVEL_KINDS: Final = {SystemItemKind.GSM_SIGNAL, SystemItemKind.BATTERY}
 # Levels (GSM signal, battery) are reported on a 0..15 scale.
 _LEVEL_SCALE: Final = 15
 
-_STATE_ARM: Final = 1
-_STATE_DISARM: Final = None
+# JSON booleans: the cloud silently ignores 1 and null (tested on X412/3.73).
+_STATE_ARM: Final = True
+_STATE_DISARM: Final = False
 
 
 def _flag(states: Mapping[str, Any], key: str) -> bool:

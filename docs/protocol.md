@@ -171,13 +171,24 @@ report a level in `progress` on a 0–15 scale ⚠️ (the battery reads 15); a 
   "command": "setStates",
   "token": "…",
   "centralID": "…", "centralUsername": "…", "centralPassword": "…",
-  "group": 0, "index": 1, "state": 1
+  "group": 0, "index": 1, "state": true
 }
 ```
 
-`group` is the section (0 groups, 1 areas), `index` the entry; `state` is `1` to
-arm and `null` to disarm ✅ (recorded on an X412 in 2022). `group: -1, index: -1` addresses the
-whole central 📱. There is no reply: the result arrives as patches.
+`group` is the section (0 groups, 1 areas), `index` the entry; `state` is the
+JSON boolean `true` to arm and `false` to disarm ✅. The cloud silently ignores
+`1` and `null`: no reply, no change ✅. `group: -1, index: -1` addresses the
+whole central 📱. There is no reply to a valid command either: the new state
+arrives as a push, within about 3 seconds on the X412/3.73 ✅.
+
+Arming a group whose `sonIDs` are 5 (areas 0 and 2) on the X412/3.73 ✅:
+
+- `bit_on` became 1 on the group and on both areas, and `armedCount` went from
+  0 to 3: it counts the groups and areas with `bit_on`;
+- `bit_armed` became 1 on every zone of those areas, and on no other zone;
+- no intermediate state was reported (no exit delay visible), and no
+  notification was added;
+- disarming cleared all of the above within 2 seconds.
 
 ## Protocol versions 2 and 3 (not implemented)
 

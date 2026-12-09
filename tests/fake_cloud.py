@@ -106,6 +106,8 @@ class FakeAmcCloud:
                 if command == "loginUser":
                     self.logins += 1
                     logged = await self._login(ws, data)
+                elif command == "setStates" and logged:
+                    await self._set_states(data)
                 elif command == "getStates":
                     if not logged or self.please_login_once:
                         self.please_login_once = False
@@ -122,6 +124,19 @@ class FakeAmcCloud:
         finally:
             self.connections.remove(ws)
         return ws
+
+    async def _set_states(self, data: dict[str, Any]) -> None:
+        """Arm or disarm an entry; like the real cloud, ignore non-boolean states."""
+        state = data.get("state")
+        if not isinstance(state, bool):
+            return
+        for section in self.central["data"]:
+            if section["index"] != data.get("group"):
+                continue
+            for item in section["list"]:
+                if item["index"] == data.get("index"):
+                    item["states"]["bit_on"] = int(state)
+        await self.push_states()
 
     async def _login(self, ws: web.WebSocketResponse, data: dict[str, Any]) -> bool:
         credentials = data.get("data") or {}

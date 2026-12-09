@@ -272,8 +272,8 @@ async def test_check_centrals_triggers_a_reload(
 @pytest.mark.parametrize(
     ("target", "fields"),
     [
-        pytest.param(GROUP_1, {"group": 0, "index": 1, "state": 1}, id="group"),
-        pytest.param(WHOLE_CENTRAL, {"group": -1, "index": -1, "state": 1}, id="central"),
+        pytest.param(GROUP_1, {"group": 0, "index": 1, "state": True}, id="group"),
+        pytest.param(WHOLE_CENTRAL, {"group": -1, "index": -1, "state": True}, id="central"),
     ],
 )
 async def test_arm_sends_set_states(
@@ -296,13 +296,34 @@ async def test_arm_sends_set_states(
     }
 
 
-async def test_disarm_sends_null_state(
+async def test_arm_changes_the_state_of_the_central(
+    fake_cloud: FakeAmcCloud, amc_client: AmcCloudClient
+) -> None:
+    # The fake cloud, like the real one, only acts on boolean states.
+    await amc_client.connect()
+    await amc_client.arm(GROUP_1)
+    await eventually(
+        lambda: (
+            amc_client.snapshot is not None
+            and amc_client.snapshot.partition(GROUP_1).arm_state is ArmState.ARMED
+        )  # type: ignore[union-attr]
+    )
+    await amc_client.disarm(GROUP_1)
+    await eventually(
+        lambda: (
+            amc_client.snapshot is not None
+            and amc_client.snapshot.partition(GROUP_1).arm_state is ArmState.DISARMED
+        )  # type: ignore[union-attr]
+    )
+
+
+async def test_disarm_sends_false_state(
     fake_cloud: FakeAmcCloud, amc_client: AmcCloudClient
 ) -> None:
     await amc_client.connect()
     await amc_client.disarm(GROUP_1)
     await fake_cloud.wait_for("setStates")
-    assert fake_cloud.sent("setStates")[0]["state"] is None
+    assert fake_cloud.sent("setStates")[0]["state"] is False
 
 
 async def test_commands_need_a_connection(amc_client: AmcCloudClient) -> None:
