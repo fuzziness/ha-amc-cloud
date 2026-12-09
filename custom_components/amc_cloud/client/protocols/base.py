@@ -12,7 +12,7 @@ from dataclasses import dataclass
 import re
 from typing import Any, Protocol
 
-from ..errors import UnsupportedProtocolError
+from ..errors import AmcProtocolError, UnsupportedProtocolError
 from ..models import CentralSnapshot, Target, UserAuth
 
 
@@ -78,11 +78,17 @@ def supported_versions() -> tuple[int, ...]:
 
 def protocol_version(raw: Mapping[str, Any]) -> int:
     """Return the protocol version of a raw central document."""
-    value = raw.get("amcProtoVer")
-    try:
-        return int(value) if value else 1
-    except TypeError, ValueError:
+    if "amcProtoVer" not in raw:
         return 1
+    value = raw["amcProtoVer"]
+    if isinstance(value, str) and re.fullmatch(r"[1-9][0-9]*", value):
+        try:
+            return int(value)
+        except ValueError as err:
+            raise AmcProtocolError("invalid protocol version") from err
+    if type(value) is int and value > 0:
+        return value
+    raise AmcProtocolError("invalid protocol version")
 
 
 _MODEL_FIRMWARE = re.compile(r"(?P<model>[A-Za-z0-9-]+)/(?P<firmware>[\w.-]+)\s*$")

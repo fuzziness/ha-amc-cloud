@@ -10,6 +10,7 @@ import pytest
 
 from custom_components.amc_cloud.client import (
     WHOLE_CENTRAL,
+    AmcProtocolError,
     PartitionKind,
     PartitionRef,
     UnsupportedProtocolError,
@@ -26,6 +27,17 @@ VERSIONS = supported_versions()
 def test_every_version_has_fixtures() -> None:
     for version in VERSIONS:
         assert (FIXTURES / f"v{version}" / "get_states_full.json").exists(), version
+
+
+def test_absent_version_defaults_to_one() -> None:
+    assert protocol_version({}) == 1
+    assert protocol_version({"amcProtoVer": "2"}) == 2
+
+
+@pytest.mark.parametrize("value", [None, "", 0, False, True, 1.5, "invalid", "0"])
+def test_explicit_invalid_version_is_rejected(value: object) -> None:
+    with pytest.raises(AmcProtocolError, match="invalid protocol version"):
+        protocol_version({"amcProtoVer": value})
 
 
 @pytest.mark.parametrize("version", VERSIONS)
