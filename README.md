@@ -31,9 +31,10 @@ senza creare nulla.
 |---|---|---|---|---|
 | X | X412 | 3.73 | telegestione via cloud con modulo IP o GPRS e app [1] [2] | ✅ Provata (protocollo 1) |
 | X | X412, X824, X864 | 3.72, 3.73 | stessa serie e stessi firmware della X412 provata [1] [3] | 🟡 Plausibilmente funzionante, non provata |
-| K | K4, K8, K8 plus | | stesso manuale e stesso account cloud della serie X [2]; non compare nei cataloghi di AMC Plus [4] | 🟡 Plausibilmente funzionante, non provata |
+| K | K4, K8, K8 plus | 1.77 | stesso manuale e stesso account cloud della serie X [2] [6]; non compare nei cataloghi di AMC Plus [4] | 🟡 Plausibilmente funzionante, non provata |
+| K V | serie K V | 2.0, 2.1, 2.30, 2.40 | generazione V della serie K: IP-1 W dalla 2.1, modulo IP-1V solo sulla 2.40 [6] | ❔ Da verificare: potrebbe usare un'altra versione di protocollo |
 | X64, XR800 | X64-2E8, X64-3E8, XR800 | | compatibili con l'app AMC Plus [4] | ❔ Da verificare |
-| X V | X412V, X824V, X864V | 4.0, 4.1 | generazione successiva: app AMC Plus+ con videoverifica, moduli IP-1 e GPRS dalla versione 4.0, IP-1 W [1] [3] [5] | ❔ Da verificare: potrebbe usare un'altra versione di protocollo |
+| X V | X412V, X824V, X864V | 4.0, 4.10, 4.30, 4.40 | generazione successiva: app AMC Plus+ con videoverifica, moduli IP-1 e IP-1 W dalla versione 6.03 [1] [3] [5] [6] | ❔ Da verificare: potrebbe usare un'altra versione di protocollo |
 | XR800 V | XR800 V | | app AMC Plus+ [5] | ❔ Da verificare |
 | C GSM/plus | C24 GSM/plus, C64 GSM/plus | | i cataloghi non prevedono la gestione via app [4] | ❌ Probabilmente non collegabile al cloud AMC |
 
@@ -56,6 +57,11 @@ Fonti, documenti di AMC Elettronica:
    e il [software per C24 e C64 GSM/plus](https://www.amcelettronica.com/it/prodotti/dettaglio/soft-v140build254).
 5. Catalogo antintrusione 2021: Serie X V e XR800 V con app AMCPlus+ e
    modulo IP-1 W. Vedi anche la [scheda tecnica della serie X V](https://www.amcelettronica.com/it/prodotti/download/centrale-allarme_x-412-v/2501-SerieX-IT.pdf).
+6. Matrici di compatibilità dell'area tecnica AMC (in inglese): *Serie X_VITA*
+   (aggiornata al 1/4/2025), con la Serie X V ai firmware 4.0, 4.10, 4.30 e
+   4.40; *K Series* (aggiornata al 1/12/2024), con la Serie K al firmware 1.77 e
+   la Serie K V a 2.0, 2.1, 2.30 e 2.40. La Serie X con firmware 3.x non
+   compare più: la 3.73 è l'ultima versione documentata.
 
 Hai provato la tua centrale?
 [Segnalacelo](https://github.com/fuzziness/ha-amc-cloud/issues/new?template=central_report.yml),

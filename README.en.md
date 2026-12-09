@@ -28,9 +28,10 @@ supported, stops with a clear message without creating anything.
 |---|---|---|---|---|
 | X | X412 | 3.73 | remote management through the cloud with IP or GPRS module and app [1] [2] | ✅ Tested (protocol 1) |
 | X | X412, X824, X864 | 3.72, 3.73 | same series and firmware as the tested X412 [1] [3] | 🟡 Should work, not tested |
-| K | K4, K8, K8 plus | | same manual and cloud account as the X series [2]; not in the AMC Plus catalogues [4] | 🟡 Should work, not tested |
+| K | K4, K8, K8 plus | 1.77 | same manual and cloud account as the X series [2] [6]; not in the AMC Plus catalogues [4] | 🟡 Should work, not tested |
+| K V | K V series | 2.0, 2.1, 2.30, 2.40 | V generation of the K series: IP-1 W from 2.1, IP-1V module on 2.40 only [6] | ❔ Unknown: may use another protocol version |
 | X64, XR800 | X64-2E8, X64-3E8, XR800 | | compatible with the AMC Plus app [4] | ❔ Unknown |
-| X V | X412V, X824V, X864V | 4.0, 4.1 | later generation: AMC Plus+ app with video verification, IP-1 and GPRS modules from version 4.0, IP-1 W [1] [3] [5] | ❔ Unknown: may use another protocol version |
+| X V | X412V, X824V, X864V | 4.0, 4.10, 4.30, 4.40 | later generation: AMC Plus+ app with video verification, IP-1 and IP-1 W modules from version 6.03 [1] [3] [5] [6] | ❔ Unknown: may use another protocol version |
 | XR800 V | XR800 V | | AMC Plus+ app [5] | ❔ Unknown |
 | C GSM/plus | C24 GSM/plus, C64 GSM/plus | | the catalogues list no app management [4] | ❌ Probably cannot reach the AMC cloud |
 
@@ -53,6 +54,11 @@ Sources, AMC Elettronica documents (in Italian unless noted):
    and [C24 and C64 GSM/plus software](https://www.amcelettronica.com/it/prodotti/dettaglio/soft-v140build254).
 5. 2021 intrusion catalogue: X V and XR800 V series with the AMCPlus+ app and
    the IP-1 W module. See also the [X V series data sheet](https://www.amcelettronica.com/it/prodotti/download/centrale-allarme_x-412-v/2501-SerieX-IT.pdf).
+6. Compatibility matrices from the AMC technical area (in English): *Serie
+   X_VITA* (updated 1 April 2025), with the X V series at firmware 4.0, 4.10,
+   4.30 and 4.40; *K Series* (updated 1 December 2024), with the K series at
+   firmware 1.77 and the K V series at 2.0, 2.1, 2.30 and 2.40. The X series
+   with firmware 3.x is no longer listed: 3.73 is its last documented version.
 
 Did you try your central? Please
 [report it](https://github.com/fuzziness/ha-amc-cloud/issues/new?template=central_report.yml),

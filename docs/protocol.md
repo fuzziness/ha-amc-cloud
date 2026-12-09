@@ -218,7 +218,10 @@ What is known so far, for whoever adds them:
 - The app reads the central users and their `exclusionLists` from the section
   with `index: 7` 📱. A section `index: 6` with `model` and `firmwareVersion` is
   reported ⚠️.
-- AMC does not document which centrals and firmware use versions 2 and 3.
+- AMC documents firmware generations 📄: X series 3.72 and 3.73, X V series
+  4.0 to 4.40, K series 1.77, K V series 2.0 to 2.40 (compatibility matrices,
+  2020–2025). Which protocol version each generation uses is not documented;
+  only the X412 with 3.73 is confirmed as version 1 ✅.
 - Replies may omit `realName` ⚠️: the client then names the central after its
   model.
 

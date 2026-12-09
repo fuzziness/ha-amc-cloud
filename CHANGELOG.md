@@ -5,6 +5,11 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Compatibility table: firmware of the X V (4.0–4.40), K (1.77) and K V
+  (2.0–2.40) series, from AMC's 2024–2025 compatibility matrices.
+
 ## [0.1.3] - 2026-12-09
 
 ### Changed
