@@ -1,0 +1,976 @@
+{
+  "command": "getStates",
+  "status": "ok",
+  "layout": null,
+  "centrals": {
+    "0123456789ABCDEF0123456789ABCDEF": {
+      "amcProtoVer": 1,
+      "realName": "Home",
+      "statusID": 1,
+      "status": "working X412/3.73",
+      "generalStates": {
+        "armedCount": 4,
+        "redalertCount": 0,
+        "anomalyCount": 1,
+        "remoteCount": 0
+      },
+      "data": [
+        {
+          "index": 0,
+          "name": "GRUPPI",
+          "list": [
+            {
+              "index": 0,
+              "name": "Group 0",
+              "Id": 40251,
+              "states": {
+                "redalert": 0,
+                "progress": 0,
+                "bit_showHide": 1,
+                "bit_on": 1,
+                "bit_exludable": 1,
+                "bit_armed": 0,
+                "anomaly": 0,
+                "bit_opened": 0,
+                "bit_notReady": 0,
+                "remote": false
+              },
+              "unvisited": 0,
+              "group": 0,
+              "filters": [
+                "0.0"
+              ],
+              "sonIDs": 7,
+              "notifications": []
+            },
+            {
+              "index": 1,
+              "name": "Group 1",
+              "Id": 40252,
+              "states": {
+                "redalert": 0,
+                "progress": 0,
+                "bit_showHide": 1,
+                "bit_on": 0,
+                "bit_exludable": 1,
+                "bit_armed": 0,
+                "anomaly": 0,
+                "bit_opened": 0,
+                "bit_notReady": 0,
+                "remote": false
+              },
+              "unvisited": 0,
+              "group": 0,
+              "filters": [
+                "0.1"
+              ],
+              "sonIDs": 5,
+              "notifications": []
+            }
+          ],
+          "unvisited": 0
+        },
+        {
+          "index": 1,
+          "name": "AREE",
+          "list": [
+            {
+              "index": 0,
+              "name": "Area 0",
+              "Id": 40255,
+              "states": {
+                "redalert": 0,
+                "progress": 0,
+                "bit_showHide": 1,
+                "bit_on": 1,
+                "bit_exludable": 1,
+                "bit_armed": 0,
+                "anomaly": 0,
+                "bit_opened": 0,
+                "bit_notReady": 0,
+                "remote": false
+              },
+              "unvisited": 0,
+              "group": 1,
+              "filters": [
+                "1.0",
+                "0.0",
+                "0.1"
+              ],
+              "sonIDs": 3909,
+              "notifications": []
+            },
+            {
+              "index": 1,
+              "name": "Area 1",
+              "Id": 40256,
+              "states": {
+                "redalert": 0,
+                "progress": 0,
+                "bit_showHide": 1,
+                "bit_on": 1,
+                "bit_exludable": 1,
+                "bit_armed": 0,
+                "anomaly": 0,
+                "bit_opened": 0,
+                "bit_notReady": 0,
+                "remote": false
+              },
+              "unvisited": 0,
+              "group": 1,
+              "filters": [
+                "1.1",
+                "0.0"
+              ],
+              "sonIDs": 136,
+              "notifications": []
+            },
+            {
+              "index": 2,
+              "name": "Area 2",
+              "Id": 40257,
+              "states": {
+                "redalert": 0,
+                "progress": 0,
+                "bit_showHide": 1,
+                "bit_on": 1,
+                "bit_exludable": 1,
+                "bit_armed": 0,
+                "anomaly": 0,
+                "bit_opened": 0,
+                "bit_notReady": 0,
+                "remote": false
+              },
+              "unvisited": 0,
+              "group": 1,
+              "filters": [
+                "1.2",
+                "0.0",
+                "0.1"
+              ],
+              "sonIDs": 2048,
+              "notifications": []
+            }
+          ],
+          "unvisited": 0
+        },
+        {
+          "index": 2,
+          "name": "INGRESSI",
+          "list": [
+            {
+              "index": 0,
+              "name": "Zone 0",
+              "Id": 40263,
+              "states": {
+                "redalert": 0,
+                "progress": 0,
+                "bit_showHide": 1,
+                "bit_on": 1,
+                "bit_exludable": 1,
+                "bit_armed": 1,
+                "anomaly": 0,
+                "bit_opened": 0,
+                "bit_notReady": 0,
+                "remote": false
+              },
+              "unvisited": 0,
+              "group": 2,
+              "filters": [
+                "2.0",
+                "1.0",
+                "0.0",
+                "0.1"
+              ],
+              "sonIDs": 0,
+              "notifications": []
+            },
+            {
+              "index": 2,
+              "name": "Zone 2",
+              "Id": 40265,
+              "states": {
+                "redalert": 0,
+                "progress": 0,
+                "bit_showHide": 1,
+                "bit_on": 1,
+                "bit_exludable": 1,
+                "bit_armed": 1,
+                "anomaly": 0,
+                "bit_opened": 0,
+                "bit_notReady": 0,
+                "remote": false
+              },
+              "unvisited": 0,
+              "group": 2,
+              "filters": [
+                "2.2",
+                "1.0",
+                "0.0",
+                "0.1"
+              ],
+              "sonIDs": 0,
+              "notifications": []
+            },
+            {
+              "index": 3,
+              "name": "Zone 3",
+              "Id": 40266,
+              "states": {
+                "redalert": 0,
+                "progress": 0,
+                "bit_showHide": 1,
+                "bit_on": 1,
+                "bit_exludable": 1,
+                "bit_armed": 1,
+                "anomaly": 0,
+                "bit_opened": 0,
+                "bit_notReady": 0,
+                "remote": false
+              },
+              "unvisited": 0,
+              "group": 2,
+              "filters": [
+                "2.3",
+                "1.1",
+                "0.0"
+              ],
+              "sonIDs": 0,
+              "notifications": []
+            },
+            {
+              "index": 6,
+              "name": "Zone 6",
+              "Id": 40269,
+              "states": {
+                "redalert": 0,
+                "progress": 0,
+                "bit_showHide": 1,
+                "bit_on": 1,
+                "bit_exludable": 1,
+                "bit_armed": 1,
+                "anomaly": 0,
+                "bit_opened": 0,
+                "bit_notReady": 0,
+                "remote": false
+              },
+              "unvisited": 0,
+              "group": 2,
+              "filters": [
+                "2.6",
+                "1.0",
+                "0.0",
+                "0.1"
+              ],
+              "sonIDs": 0,
+              "notifications": []
+            },
+            {
+              "index": 7,
+              "name": "Zone 7",
+              "Id": 40270,
+              "states": {
+                "redalert": 0,
+                "progress": 0,
+                "bit_showHide": 1,
+                "bit_on": 1,
+                "bit_exludable": 1,
+                "bit_armed": 1,
+                "anomaly": 0,
+                "bit_opened": 0,
+                "bit_notReady": 0,
+                "remote": false
+              },
+              "unvisited": 0,
+              "group": 2,
+              "filters": [
+                "2.7",
+                "1.1",
+                "0.0"
+              ],
+              "sonIDs": 0,
+              "notifications": []
+            },
+            {
+              "index": 8,
+              "name": "Zone 8",
+              "Id": 40271,
+              "states": {
+                "redalert": 0,
+                "progress": 0,
+                "bit_showHide": 1,
+                "bit_on": 1,
+                "bit_exludable": 1,
+                "bit_armed": 1,
+                "anomaly": 0,
+                "bit_opened": 0,
+                "bit_notReady": 0,
+                "remote": false
+              },
+              "unvisited": 0,
+              "group": 2,
+              "filters": [
+                "2.8",
+                "1.0",
+                "0.0",
+                "0.1"
+              ],
+              "sonIDs": 0,
+              "notifications": []
+            },
+            {
+              "index": 9,
+              "name": "Zone 9",
+              "Id": 40272,
+              "states": {
+                "redalert": 0,
+                "progress": 0,
+                "bit_showHide": 1,
+                "bit_on": 1,
+                "bit_exludable": 1,
+                "bit_armed": 1,
+                "anomaly": 0,
+                "bit_opened": 0,
+                "bit_notReady": 0,
+                "remote": false
+              },
+              "unvisited": 0,
+              "group": 2,
+              "filters": [
+                "2.9",
+                "1.0",
+                "0.0",
+                "0.1"
+              ],
+              "sonIDs": 0,
+              "notifications": []
+            },
+            {
+              "index": 10,
+              "name": "Zone 10",
+              "Id": 40273,
+              "states": {
+                "redalert": 0,
+                "progress": 0,
+                "bit_showHide": 1,
+                "bit_on": 1,
+                "bit_exludable": 1,
+                "bit_armed": 1,
+                "anomaly": 0,
+                "bit_opened": 0,
+                "bit_notReady": 0,
+                "remote": false
+              },
+              "unvisited": 0,
+              "group": 2,
+              "filters": [
+                "2.10",
+                "1.0",
+                "0.0",
+                "0.1"
+              ],
+              "sonIDs": 0,
+              "notifications": []
+            },
+            {
+              "index": 11,
+              "name": "Zone 11",
+              "Id": 40274,
+              "states": {
+                "redalert": 0,
+                "progress": 0,
+                "bit_showHide": 1,
+                "bit_on": 1,
+                "bit_exludable": 1,
+                "bit_armed": 1,
+                "anomaly": 0,
+                "bit_opened": 0,
+                "bit_notReady": 0,
+                "remote": false
+              },
+              "unvisited": 0,
+              "group": 2,
+              "filters": [
+                "2.11",
+                "1.0",
+                "0.0",
+                "0.1",
+                "1.2"
+              ],
+              "sonIDs": 0,
+              "notifications": []
+            },
+            {
+              "index": 12,
+              "name": "Zone 12",
+              "Id": 40275,
+              "states": {
+                "redalert": 0,
+                "progress": 0,
+                "bit_showHide": 1,
+                "bit_on": 1,
+                "bit_exludable": 1,
+                "bit_armed": 0,
+                "anomaly": 1,
+                "bit_opened": 1,
+                "bit_notReady": 0,
+                "remote": false
+              },
+              "unvisited": 0,
+              "group": 2,
+              "filters": [
+                "2.12"
+              ],
+              "sonIDs": 0,
+              "notifications": []
+            }
+          ],
+          "unvisited": 0
+        },
+        {
+          "index": 3,
+          "name": "USCITE",
+          "list": [
+            {
+              "index": 1,
+              "name": "Output 1",
+              "Id": 40328,
+              "states": {
+                "redalert": 0,
+                "progress": 0,
+                "bit_showHide": 1,
+                "bit_on": 0,
+                "bit_exludable": 1,
+                "bit_armed": 0,
+                "anomaly": 0,
+                "bit_opened": 0,
+                "bit_notReady": 0,
+                "remote": false
+              },
+              "unvisited": 0,
+              "group": 3,
+              "filters": [
+                "3.1"
+              ],
+              "sonIDs": 0,
+              "notifications": []
+            }
+          ],
+          "unvisited": 0
+        },
+        {
+          "index": 4,
+          "name": "STATO SISTEMA",
+          "list": [
+            {
+              "index": 0,
+              "name": "Segnale GSM",
+              "Id": 40255,
+              "states": {
+                "redalert": 0,
+                "progress": 0,
+                "bit_showHide": 1,
+                "bit_on": 0,
+                "bit_exludable": 0,
+                "bit_armed": 1,
+                "anomaly": 0,
+                "bit_opened": 0,
+                "bit_notReady": 0,
+                "remote": false
+              },
+              "unvisited": 0,
+              "group": 4,
+              "filters": [
+                "4.0"
+              ],
+              "sonIDs": 0,
+              "notifications": []
+            },
+            {
+              "index": 1,
+              "name": "Livello Batteria",
+              "Id": 40256,
+              "states": {
+                "redalert": 0,
+                "progress": 15,
+                "bit_showHide": 1,
+                "bit_on": 1,
+                "bit_exludable": 0,
+                "bit_armed": 1,
+                "anomaly": 0,
+                "bit_opened": 0,
+                "bit_notReady": 1,
+                "remote": false
+              },
+              "unvisited": 0,
+              "group": 4,
+              "filters": [
+                "4.1"
+              ],
+              "sonIDs": 0,
+              "notifications": []
+            },
+            {
+              "index": 2,
+              "name": "Power",
+              "Id": 40257,
+              "states": {
+                "redalert": 0,
+                "progress": 0,
+                "bit_showHide": 1,
+                "bit_on": 0,
+                "bit_exludable": 0,
+                "bit_armed": 0,
+                "anomaly": 0,
+                "bit_opened": 0,
+                "bit_notReady": 0,
+                "remote": false
+              },
+              "unvisited": 0,
+              "group": 4,
+              "filters": [
+                "4.2"
+              ],
+              "sonIDs": 0,
+              "notifications": [
+                {
+                  "name": "Ripristino 230V",
+                  "category": 3,
+                  "serverDate": "Thu, 01 Jan 2026 00:00:00 GMT",
+                  "centralDate": "2026-01-01 00:00:00 +0000",
+                  "centralGroup": 4,
+                  "centralIndex": 2,
+                  "states": {
+                    "anomaly": 1,
+                    "bit_showHide": 1
+                  },
+                  "index": 1,
+                  "group": 5,
+                  "unvisited": 0,
+                  "notifications": [],
+                  "filters": [
+                    "5.0"
+                  ],
+                  "visited": true
+                },
+                {
+                  "name": "Guasto Mancanza 230V",
+                  "category": 3,
+                  "serverDate": "Thu, 01 Jan 2026 00:00:00 GMT",
+                  "centralDate": "2026-01-01 00:00:00 +0000",
+                  "centralGroup": 4,
+                  "centralIndex": 2,
+                  "states": {
+                    "anomaly": 1,
+                    "bit_showHide": 1
+                  },
+                  "index": 3,
+                  "group": 5,
+                  "unvisited": 0,
+                  "notifications": [],
+                  "filters": [
+                    "5.1"
+                  ],
+                  "visited": true
+                },
+                {
+                  "name": "Ripristino 230V",
+                  "category": 3,
+                  "serverDate": "Thu, 01 Jan 2026 00:00:00 GMT",
+                  "centralDate": "2026-01-01 00:00:00 +0000",
+                  "centralGroup": 4,
+                  "centralIndex": 2,
+                  "states": {
+                    "anomaly": 1,
+                    "bit_showHide": 1
+                  },
+                  "index": 5,
+                  "group": 5,
+                  "unvisited": 0,
+                  "notifications": [],
+                  "filters": [
+                    "5.2"
+                  ],
+                  "visited": true
+                },
+                {
+                  "name": "Guasto Mancanza 230V",
+                  "category": 3,
+                  "serverDate": "Thu, 01 Jan 2026 00:00:00 GMT",
+                  "centralDate": "2026-01-01 00:00:00 +0000",
+                  "centralGroup": 4,
+                  "centralIndex": 2,
+                  "states": {
+                    "anomaly": 1,
+                    "bit_showHide": 1
+                  },
+                  "index": 7,
+                  "group": 5,
+                  "unvisited": 0,
+                  "notifications": [],
+                  "filters": [
+                    "5.3"
+                  ],
+                  "visited": true
+                }
+              ]
+            },
+            {
+              "index": 3,
+              "name": "Linea Telefonica",
+              "Id": 40258,
+              "states": {
+                "redalert": 0,
+                "progress": 0,
+                "bit_showHide": 1,
+                "bit_on": 0,
+                "bit_exludable": 0,
+                "bit_armed": 0,
+                "anomaly": 0,
+                "bit_opened": 0,
+                "bit_notReady": 0,
+                "remote": false
+              },
+              "unvisited": 0,
+              "group": 4,
+              "filters": [
+                "4.3"
+              ],
+              "sonIDs": 0,
+              "notifications": []
+            },
+            {
+              "index": 4,
+              "name": "Manipolazione Centrale",
+              "Id": 40259,
+              "states": {
+                "redalert": 0,
+                "progress": 0,
+                "bit_showHide": 1,
+                "bit_on": 0,
+                "bit_exludable": 0,
+                "bit_armed": 0,
+                "anomaly": 0,
+                "bit_opened": 0,
+                "bit_notReady": 0,
+                "remote": false
+              },
+              "unvisited": 0,
+              "group": 4,
+              "filters": [
+                "4.4"
+              ],
+              "sonIDs": 0,
+              "notifications": []
+            },
+            {
+              "index": 5,
+              "name": "Manipolazione Linea",
+              "Id": 40260,
+              "states": {
+                "redalert": 0,
+                "progress": 0,
+                "bit_showHide": 1,
+                "bit_on": 0,
+                "bit_exludable": 0,
+                "bit_armed": 0,
+                "anomaly": 0,
+                "bit_opened": 0,
+                "bit_notReady": 0,
+                "remote": false
+              },
+              "unvisited": 0,
+              "group": 4,
+              "filters": [
+                "4.5"
+              ],
+              "sonIDs": 0,
+              "notifications": []
+            },
+            {
+              "index": 6,
+              "name": "Periferiche",
+              "Id": 40261,
+              "states": {
+                "redalert": 0,
+                "progress": 0,
+                "bit_showHide": 1,
+                "bit_on": 0,
+                "bit_exludable": 0,
+                "bit_armed": 0,
+                "anomaly": 0,
+                "bit_opened": 0,
+                "bit_notReady": 0,
+                "remote": false
+              },
+              "unvisited": 0,
+              "group": 4,
+              "filters": [
+                "4.6"
+              ],
+              "sonIDs": 0,
+              "notifications": []
+            },
+            {
+              "index": 7,
+              "name": "Connessioni",
+              "Id": 40262,
+              "states": {
+                "redalert": 0,
+                "progress": 0,
+                "bit_showHide": 1,
+                "bit_on": 0,
+                "bit_exludable": 0,
+                "bit_armed": 0,
+                "anomaly": 0,
+                "bit_opened": 0,
+                "bit_notReady": 0,
+                "remote": false
+              },
+              "unvisited": 0,
+              "group": 4,
+              "filters": [
+                "4.7"
+              ],
+              "sonIDs": 0,
+              "notifications": []
+            },
+            {
+              "index": 8,
+              "name": "Wireless",
+              "Id": 40263,
+              "states": {
+                "redalert": 0,
+                "progress": 0,
+                "bit_showHide": 1,
+                "bit_on": 0,
+                "bit_exludable": 0,
+                "bit_armed": 0,
+                "anomaly": 0,
+                "bit_opened": 0,
+                "bit_notReady": 0,
+                "remote": false
+              },
+              "unvisited": 0,
+              "group": 4,
+              "filters": [
+                "4.8"
+              ],
+              "sonIDs": 0,
+              "notifications": []
+            }
+          ],
+          "unvisited": 0
+        },
+        {
+          "index": 5,
+          "name": "Notifications",
+          "list": [
+            {
+              "name": "Ripristino Cavo Di Rete LAN",
+              "category": 3,
+              "serverDate": "Thu, 01 Jan 2026 00:00:00 GMT",
+              "centralDate": "2026-01-01 00:00:00 +0000",
+              "centralGroup": 255,
+              "centralIndex": 0,
+              "states": {
+                "anomaly": 1,
+                "bit_showHide": 1
+              },
+              "index": 0,
+              "group": 5,
+              "unvisited": 0,
+              "notifications": [],
+              "filters": [
+                "5.0"
+              ],
+              "visited": true
+            },
+            {
+              "name": "Ripristino 230V",
+              "category": 3,
+              "serverDate": "Thu, 01 Jan 2026 00:00:00 GMT",
+              "centralDate": "2026-01-01 00:00:00 +0000",
+              "centralGroup": 4,
+              "centralIndex": 2,
+              "states": {
+                "anomaly": 1,
+                "bit_showHide": 1
+              },
+              "index": 1,
+              "group": 5,
+              "unvisited": 0,
+              "notifications": [],
+              "filters": [
+                "5.0"
+              ],
+              "visited": true
+            },
+            {
+              "name": "Cavo Di Rete LAN Scollegato",
+              "category": 3,
+              "serverDate": "Thu, 01 Jan 2026 00:00:00 GMT",
+              "centralDate": "2026-01-01 00:00:00 +0000",
+              "centralGroup": 255,
+              "centralIndex": 0,
+              "states": {
+                "anomaly": 1,
+                "bit_showHide": 1
+              },
+              "index": 2,
+              "group": 5,
+              "unvisited": 0,
+              "notifications": [],
+              "filters": [
+                "5.2"
+              ],
+              "visited": true
+            },
+            {
+              "name": "Guasto Mancanza 230V",
+              "category": 3,
+              "serverDate": "Thu, 01 Jan 2026 00:00:00 GMT",
+              "centralDate": "2026-01-01 00:00:00 +0000",
+              "centralGroup": 4,
+              "centralIndex": 2,
+              "states": {
+                "anomaly": 1,
+                "bit_showHide": 1
+              },
+              "index": 3,
+              "group": 5,
+              "unvisited": 0,
+              "notifications": [],
+              "filters": [
+                "5.1"
+              ],
+              "visited": true
+            },
+            {
+              "name": "Ripristino Cavo Di Rete LAN",
+              "category": 3,
+              "serverDate": "Thu, 01 Jan 2026 00:00:00 GMT",
+              "centralDate": "2026-01-01 00:00:00 +0000",
+              "centralGroup": 255,
+              "centralIndex": 0,
+              "states": {
+                "anomaly": 1,
+                "bit_showHide": 1
+              },
+              "index": 4,
+              "group": 5,
+              "unvisited": 0,
+              "notifications": [],
+              "filters": [
+                "5.4"
+              ],
+              "visited": true
+            },
+            {
+              "name": "Ripristino 230V",
+              "category": 3,
+              "serverDate": "Thu, 01 Jan 2026 00:00:00 GMT",
+              "centralDate": "2026-01-01 00:00:00 +0000",
+              "centralGroup": 4,
+              "centralIndex": 2,
+              "states": {
+                "anomaly": 1,
+                "bit_showHide": 1
+              },
+              "index": 5,
+              "group": 5,
+              "unvisited": 0,
+              "notifications": [],
+              "filters": [
+                "5.2"
+              ],
+              "visited": true
+            },
+            {
+              "name": "Cavo Di Rete LAN Scollegato",
+              "category": 3,
+              "serverDate": "Thu, 01 Jan 2026 00:00:00 GMT",
+              "centralDate": "2026-01-01 00:00:00 +0000",
+              "centralGroup": 255,
+              "centralIndex": 0,
+              "states": {
+                "anomaly": 1,
+                "bit_showHide": 1
+              },
+              "index": 6,
+              "group": 5,
+              "unvisited": 0,
+              "notifications": [],
+              "filters": [
+                "5.6"
+              ],
+              "visited": true
+            },
+            {
+              "name": "Guasto Mancanza 230V",
+              "category": 3,
+              "serverDate": "Thu, 01 Jan 2026 00:00:00 GMT",
+              "centralDate": "2026-01-01 00:00:00 +0000",
+              "centralGroup": 4,
+              "centralIndex": 2,
+              "states": {
+                "anomaly": 1,
+                "bit_showHide": 1
+              },
+              "index": 7,
+              "group": 5,
+              "unvisited": 0,
+              "notifications": [],
+              "filters": [
+                "5.3"
+              ],
+              "visited": true
+            },
+            {
+              "name": "Ripristino Cavo Di Rete LAN",
+              "category": 3,
+              "serverDate": "Thu, 01 Jan 2026 00:00:00 GMT",
+              "centralDate": "2026-01-01 00:00:00 +0000",
+              "centralGroup": 255,
+              "centralIndex": 0,
+              "states": {
+                "anomaly": 1,
+                "bit_showHide": 1
+              },
+              "index": 8,
+              "group": 5,
+              "visited": true,
+              "unvisited": 0,
+              "notifications": [],
+              "filters": [
+                "5.8"
+              ]
+            },
+            {
+              "name": "Cavo Di Rete LAN Scollegato",
+              "category": 3,
+              "serverDate": "Thu, 01 Jan 2026 00:00:00 GMT",
+              "centralDate": "2026-01-01 00:00:00 +0000",
+              "centralGroup": 255,
+              "centralIndex": 0,
+              "states": {
+                "anomaly": 1,
+                "bit_showHide": 1
+              },
+              "index": 9,
+              "group": 5,
+              "unvisited": 0,
+              "notifications": [],
+              "filters": [
+                "5.9"
+              ],
+              "visited": true
+            }
+          ],
+          "unvisited": 0
+        }
+      ],
+      "videos": null
+    }
+  }
+}

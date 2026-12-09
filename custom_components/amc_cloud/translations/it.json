@@ -1,0 +1,169 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Account cloud AMC",
+        "description": "Accedi con l'account che usi nell'app AMC Plus.",
+        "data": {
+          "email": "Email",
+          "password": "Password"
+        },
+        "data_description": {
+          "email": "Email del tuo account cloud AMC.",
+          "password": "Password del tuo account cloud AMC."
+        }
+      },
+      "central": {
+        "title": "Centrale",
+        "description": "Inserisci la centrale come l'hai aggiunta nell'app AMC Plus.",
+        "data": {
+          "central_id": "ID centrale",
+          "central_username": "Utente centrale",
+          "central_password": "Password centrale"
+        },
+        "data_description": {
+          "central_id": "Il codice di 32 caratteri che identifica la centrale.",
+          "central_username": "Utente della centrale abilitato all'uso dell'app.",
+          "central_password": "Password di quell'utente."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Accedi di nuovo",
+        "description": "Il cloud AMC ha rifiutato le credenziali di {name}. Inserisci di nuovo le password.",
+        "data": {
+          "password": "Password account",
+          "central_password": "Password centrale"
+        }
+      },
+      "reconfigure": {
+        "title": "Cambia credenziali",
+        "description": "Aggiorna l'account o le credenziali della centrale. La centrale resta la stessa.",
+        "data": {
+          "email": "Email",
+          "password": "Password account",
+          "central_username": "Utente centrale",
+          "central_password": "Password centrale"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Il cloud AMC ha rifiutato l'email o la password.",
+      "invalid_central_auth": "La centrale ha rifiutato l'utente o la password.",
+      "invalid_central_id": "L'ID della centrale deve avere 32 caratteri esadecimali.",
+      "central_not_found": "Il cloud AMC non conosce questa centrale.",
+      "central_unavailable": "In questo momento la centrale non è collegata al cloud AMC.",
+      "rate_limited": "Il cloud AMC ha rifiutato troppi accessi. Attendi 10 minuti e riprova.",
+      "cannot_connect": "Impossibile raggiungere il cloud AMC.",
+      "unknown": "Errore imprevisto."
+    },
+    "abort": {
+      "already_configured": "Questa centrale è già configurata.",
+      "reauth_successful": "Credenziali aggiornate.",
+      "reconfigure_successful": "Credenziali aggiornate.",
+      "unsupported_protocol": "Questa centrale usa la versione {version} del protocollo AMC, non ancora supportata. Per contribuire a supportarla vedi {url}"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opzioni",
+        "description": "Codici e gruppi o aree inseriti da ciascuna modalità del pannello della centrale.",
+        "data": {
+          "code": "Codice",
+          "code_arm_required": "Chiedi il codice anche per inserire",
+          "away_partitions": "Fuori casa inserisce",
+          "home_partitions": "In casa inserisce",
+          "night_partitions": "Notte inserisce",
+          "user_index": "Numero utente della centrale"
+        },
+        "data_description": {
+          "code": "Se impostato, Home Assistant lo chiede prima di disinserire. Lascia vuoto per non usare codici.",
+          "code_arm_required": "Se disattivato, il codice viene chiesto solo per disinserire.",
+          "away_partitions": "Gruppi o aree inseriti da \"Inserisci fuori casa\" sul pannello della centrale.",
+          "home_partitions": "Gruppi o aree inseriti da \"Inserisci in casa\". Lascia vuoto per nascondere la modalità.",
+          "night_partitions": "Gruppi o aree inseriti da \"Inserisci notte\". Lascia vuoto per nascondere la modalità.",
+          "user_index": "Numero dell'utente della centrale di cui si usa il PIN."
+        }
+      }
+    },
+    "abort": {
+      "not_loaded": "Per cambiare le opzioni l'integrazione deve essere in funzione."
+    }
+  },
+  "entity": {
+    "alarm_control_panel": {
+      "group": {
+        "name": "Gruppo {name}"
+      },
+      "area": {
+        "name": "Area {name}"
+      }
+    },
+    "binary_sensor": {
+      "zone_alarm": {
+        "name": "Allarme"
+      },
+      "zone_fault": {
+        "name": "Anomalia"
+      },
+      "zone_bypassed": {
+        "name": "Esclusa"
+      },
+      "power_fault": {
+        "name": "Alimentazione di rete"
+      },
+      "panel_tamper": {
+        "name": "Manomissione centrale"
+      },
+      "line_tamper": {
+        "name": "Manomissione linea"
+      },
+      "phone_line_fault": {
+        "name": "Linea telefonica"
+      },
+      "peripherals_fault": {
+        "name": "Periferiche"
+      },
+      "connections_fault": {
+        "name": "Connessioni"
+      },
+      "wireless_fault": {
+        "name": "Wireless"
+      },
+      "cloud_connection": {
+        "name": "Connessione cloud"
+      }
+    },
+    "sensor": {
+      "gsm_signal": {
+        "name": "Segnale GSM"
+      }
+    }
+  },
+  "exceptions": {
+    "invalid_auth": {
+      "message": "Il cloud AMC ha rifiutato le credenziali."
+    },
+    "unsupported_protocol": {
+      "message": "La versione {version} del protocollo AMC non è ancora supportata."
+    },
+    "rate_limited": {
+      "message": "Il cloud AMC ha rifiutato troppi accessi; nuovo tentativo più tardi."
+    },
+    "cannot_connect": {
+      "message": "Impossibile raggiungere la centrale: {error}"
+    },
+    "invalid_code": {
+      "message": "Codice errato."
+    },
+    "code_required": {
+      "message": "Inserisci il codice di un utente della centrale."
+    },
+    "not_connected": {
+      "message": "In questo momento la centrale non è collegata."
+    },
+    "command_failed": {
+      "message": "Impossibile inviare il comando: {error}"
+    }
+  }
+}

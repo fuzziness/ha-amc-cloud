@@ -1,0 +1,29 @@
+name: Release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  zip:
+    name: Attach amc_cloud.zip
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set the manifest version from the tag
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          version="${TAG#v}"
+          jq --arg v "$version" '.version = $v' custom_components/amc_cloud/manifest.json > manifest.tmp
+          mv manifest.tmp custom_components/amc_cloud/manifest.json
+      - name: Build the zip
+        run: cd custom_components/amc_cloud && zip -r ../../amc_cloud.zip . -x '__pycache__/*' '*/__pycache__/*'
+      - name: Upload it to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" amc_cloud.zip --clobber

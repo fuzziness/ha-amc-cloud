@@ -1,0 +1,56 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "zone_bypassed": {
+        "default": "mdi:shield-off-outline",
+        "state": {
+          "off": "mdi:shield-check-outline"
+        }
+      },
+      "zone_alarm": {
+        "default": "mdi:alarm-light-outline",
+        "state": {
+          "on": "mdi:alarm-light"
+        }
+      },
+      "power_fault": {
+        "default": "mdi:power-plug",
+        "state": {
+          "on": "mdi:power-plug-off"
+        }
+      },
+      "phone_line_fault": {
+        "default": "mdi:phone-classic",
+        "state": {
+          "on": "mdi:phone-off"
+        }
+      },
+      "wireless_fault": {
+        "default": "mdi:wifi",
+        "state": {
+          "on": "mdi:wifi-alert"
+        }
+      },
+      "connections_fault": {
+        "default": "mdi:lan-connect",
+        "state": {
+          "on": "mdi:lan-disconnect"
+        }
+      },
+      "peripherals_fault": {
+        "default": "mdi:devices"
+      },
+      "cloud_connection": {
+        "default": "mdi:cloud-check-outline",
+        "state": {
+          "off": "mdi:cloud-off-outline"
+        }
+      }
+    },
+    "sensor": {
+      "gsm_signal": {
+        "default": "mdi:signal-cellular-3"
+      }
+    }
+  }
+}

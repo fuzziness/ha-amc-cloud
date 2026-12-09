@@ -1,0 +1,169 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "AMC cloud account",
+        "description": "Sign in with the account you use in the AMC Plus app.",
+        "data": {
+          "email": "Email",
+          "password": "Password"
+        },
+        "data_description": {
+          "email": "Email of your AMC cloud account.",
+          "password": "Password of your AMC cloud account."
+        }
+      },
+      "central": {
+        "title": "Central",
+        "description": "Enter the central as you added it in the AMC Plus app.",
+        "data": {
+          "central_id": "Central ID",
+          "central_username": "Central username",
+          "central_password": "Central password"
+        },
+        "data_description": {
+          "central_id": "The 32-character code that identifies the central.",
+          "central_username": "User of the central allowed to use the app.",
+          "central_password": "Password of that user."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Sign in again",
+        "description": "The AMC cloud rejected the credentials of {name}. Enter the passwords again.",
+        "data": {
+          "password": "Account password",
+          "central_password": "Central password"
+        }
+      },
+      "reconfigure": {
+        "title": "Change credentials",
+        "description": "Update the account or the central credentials. The central stays the same.",
+        "data": {
+          "email": "Email",
+          "password": "Account password",
+          "central_username": "Central username",
+          "central_password": "Central password"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "The AMC cloud rejected the email or the password.",
+      "invalid_central_auth": "The central rejected the username or the password.",
+      "invalid_central_id": "The central ID must be 32 hexadecimal characters.",
+      "central_not_found": "The AMC cloud does not know this central.",
+      "central_unavailable": "The central is not connected to the AMC cloud right now.",
+      "rate_limited": "The AMC cloud refused too many logins. Wait 10 minutes and try again.",
+      "cannot_connect": "Cannot reach the AMC cloud.",
+      "unknown": "Unexpected error."
+    },
+    "abort": {
+      "already_configured": "This central is already configured.",
+      "reauth_successful": "Credentials updated.",
+      "reconfigure_successful": "Credentials updated.",
+      "unsupported_protocol": "This central speaks AMC protocol version {version}, which is not supported yet. To help add it, see {url}"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Options",
+        "description": "Codes and the groups or areas armed by each mode of the central panel.",
+        "data": {
+          "code": "Code",
+          "code_arm_required": "Ask the code to arm too",
+          "away_partitions": "Away arms",
+          "home_partitions": "Home arms",
+          "night_partitions": "Night arms",
+          "user_index": "Central user number"
+        },
+        "data_description": {
+          "code": "If set, Home Assistant asks for it before disarming. Leave empty for no code.",
+          "code_arm_required": "If off, the code is asked only to disarm.",
+          "away_partitions": "Groups or areas armed by \"Arm away\" on the central panel.",
+          "home_partitions": "Groups or areas armed by \"Arm home\". Leave empty to hide the mode.",
+          "night_partitions": "Groups or areas armed by \"Arm night\". Leave empty to hide the mode.",
+          "user_index": "Number of the central user whose PIN is used."
+        }
+      }
+    },
+    "abort": {
+      "not_loaded": "The integration must be running to change the options."
+    }
+  },
+  "entity": {
+    "alarm_control_panel": {
+      "group": {
+        "name": "Group {name}"
+      },
+      "area": {
+        "name": "Area {name}"
+      }
+    },
+    "binary_sensor": {
+      "zone_alarm": {
+        "name": "Alarm"
+      },
+      "zone_fault": {
+        "name": "Fault"
+      },
+      "zone_bypassed": {
+        "name": "Bypassed"
+      },
+      "power_fault": {
+        "name": "Mains power"
+      },
+      "panel_tamper": {
+        "name": "Panel tamper"
+      },
+      "line_tamper": {
+        "name": "Line tamper"
+      },
+      "phone_line_fault": {
+        "name": "Phone line"
+      },
+      "peripherals_fault": {
+        "name": "Peripherals"
+      },
+      "connections_fault": {
+        "name": "Connections"
+      },
+      "wireless_fault": {
+        "name": "Wireless"
+      },
+      "cloud_connection": {
+        "name": "Cloud connection"
+      }
+    },
+    "sensor": {
+      "gsm_signal": {
+        "name": "GSM signal"
+      }
+    }
+  },
+  "exceptions": {
+    "invalid_auth": {
+      "message": "The AMC cloud rejected the credentials."
+    },
+    "unsupported_protocol": {
+      "message": "AMC protocol version {version} is not supported yet."
+    },
+    "rate_limited": {
+      "message": "The AMC cloud refused too many logins; retrying later."
+    },
+    "cannot_connect": {
+      "message": "Cannot reach the central: {error}"
+    },
+    "invalid_code": {
+      "message": "Wrong code."
+    },
+    "code_required": {
+      "message": "Enter the code of a central user."
+    },
+    "not_connected": {
+      "message": "The central is not connected right now."
+    },
+    "command_failed": {
+      "message": "The command could not be sent: {error}"
+    }
+  }
+}

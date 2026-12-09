@@ -1,0 +1,41 @@
+name: Bug report
+description: Something does not work as expected.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Never paste credentials, central IDs or zone names. Diagnostics downloaded
+        from Home Assistant are already redacted.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: input
+    id: central
+    attributes:
+      label: Central model and firmware
+      placeholder: X412 / 3.73
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Home Assistant and integration versions
+      placeholder: 2026.12.1 / 0.1.0
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: Settings → Devices & services → AMC Cloud → ⋮ → Download diagnostics.
+      render: json
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: With `custom_components.amc_cloud` at debug level. Check them for zone names first.
+      render: text

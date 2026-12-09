@@ -1,0 +1,19 @@
+{
+  "command": "getStates",
+  "status": "ok",
+  "layout": "list",
+  "centrals": {
+    "0123456789ABCDEF0123456789ABCDEF": {
+      "amcProtoVer": 1,
+      "realName": "Home",
+      "statusID": 1,
+      "status": "working X412/3.73",
+      "generalStates": {
+        "armedCount": 4,
+        "redalertCount": 0,
+        "anomalyCount": 1,
+        "remoteCount": 0
+      }
+    }
+  }
+}

@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+dist/
+*.egg-info/
+
+# Live traffic and local secrets: never commit
+captures/
+.env
+.env.*
+*.local.json
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/

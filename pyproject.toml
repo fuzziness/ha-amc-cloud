@@ -1,0 +1,52 @@
+# Development tooling only: the integration is distributed through the
+# Home Assistant Marketplace as the custom_components/amc_cloud folder.
+[project]
+name = "ha-amc-cloud"
+version = "0.1.0"
+description = "Home Assistant integration for AMC Elettronica alarm panels via the AMC cloud"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.14.2"
+
+[dependency-groups]
+dev = [
+    "pytest-homeassistant==2026.12.1",
+    "ruff>=0.14",
+    "mypy>=1.18",
+]
+
+[tool.pytest.ini_options]
+# respx's plugin imports httpx; if it loads before Home Assistant's, HA cannot
+# alias httpx to httpx2 and the run aborts. The load order depends on the
+# filesystem, so disable it explicitly (these tests do not use respx).
+addopts = "-p no:respx"
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+pythonpath = ["."]
+filterwarnings = ["error::RuntimeWarning"]
+
+[tool.ruff]
+target-version = "py314"
+line-length = 100
+extend-exclude = ["captures"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "A", "SIM", "ASYNC", "RUF", "PT", "D"]
+ignore = ["D203", "D213", "D107"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["D", "ASYNC110"]
+"tools/**" = ["D"]
+
+[tool.ruff.lint.isort]
+force-sort-within-sections = true
+known-first-party = ["custom_components"]
+combine-as-imports = true
+
+[tool.mypy]
+python_version = "3.14"
+strict = true
+warn_unreachable = true
+files = ["custom_components/amc_cloud"]
+exclude = ["captures/"]

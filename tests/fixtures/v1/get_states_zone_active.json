@@ -1,0 +1,764 @@
+{
+  "command": "getStates",
+  "status": "ok",
+  "layout": null,
+  "centrals": {
+    "0123456789ABCDEF0123456789ABCDEF": {
+      "amcProtoVer": 1,
+      "realName": "Home",
+      "statusID": 1,
+      "status": "working X412/3.73",
+      "generalStates": {
+        "armedCount": 0,
+        "redalertCount": 0,
+        "anomalyCount": 3,
+        "remoteCount": 0
+      },
+      "data": [
+        {
+          "index": 0,
+          "name": "GRUPPI",
+          "list": [
+            {
+              "index": 0,
+              "name": "Group 0",
+              "Id": 40251,
+              "states": {
+                "redalert": 0,
+                "progress": 0,
+                "bit_showHide": 1,
+                "bit_on": 0,
+                "bit_exludable": 1,
+                "bit_armed": 0,
+                "anomaly": 1,
+                "bit_opened": 0,
+                "bit_notReady": 1,
+                "remote": false,
+                "video": null
+              },
+              "unvisited": 0,
+              "group": 0,
+              "filters": [
+                "0.0"
+              ],
+              "sonIDs": 7,
+              "notifications": []
+            },
+            {
+              "index": 1,
+              "name": "Group 1",
+              "Id": 40252,
+              "states": {
+                "redalert": 0,
+                "progress": 0,
+                "bit_showHide": 1,
+                "bit_on": 0,
+                "bit_exludable": 1,
+                "bit_armed": 0,
+                "anomaly": 0,
+                "bit_opened": 0,
+                "bit_notReady": 0,
+                "remote": false,
+                "video": null
+              },
+              "unvisited": 0,
+              "group": 0,
+              "filters": [
+                "0.1"
+              ],
+              "sonIDs": 5,
+              "notifications": []
+            }
+          ],
+          "unvisited": 0
+        },
+        {
+          "index": 1,
+          "name": "AREE",
+          "list": [
+            {
+              "index": 0,
+              "name": "Area 0",
+              "Id": 40255,
+              "states": {
+                "redalert": 0,
+                "progress": 0,
+                "bit_showHide": 1,
+                "bit_on": 0,
+                "bit_exludable": 1,
+                "bit_armed": 0,
+                "anomaly": 0,
+                "bit_opened": 0,
+                "bit_notReady": 0,
+                "remote": false,
+                "video": null
+              },
+              "unvisited": 0,
+              "group": 1,
+              "filters": [
+                "1.0"
+              ],
+              "sonIDs": 3909,
+              "notifications": []
+            },
+            {
+              "index": 1,
+              "name": "Area 1",
+              "Id": 40256,
+              "states": {
+                "redalert": 0,
+                "progress": 0,
+                "bit_showHide": 1,
+                "bit_on": 0,
+                "bit_exludable": 1,
+                "bit_armed": 0,
+                "anomaly": 1,
+                "bit_opened": 0,
+                "bit_notReady": 1,
+                "remote": false,
+                "video": null
+              },
+              "unvisited": 0,
+              "group": 1,
+              "filters": [
+                "1.1"
+              ],
+              "sonIDs": 136,
+              "notifications": []
+            },
+            {
+              "index": 2,
+              "name": "Area 2",
+              "Id": 40257,
+              "states": {
+                "redalert": 0,
+                "progress": 0,
+                "bit_showHide": 1,
+                "bit_on": 0,
+                "bit_exludable": 1,
+                "bit_armed": 0,
+                "anomaly": 0,
+                "bit_opened": 0,
+                "bit_notReady": 0,
+                "remote": false,
+                "video": null
+              },
+              "unvisited": 0,
+              "group": 1,
+              "filters": [
+                "1.2"
+              ],
+              "sonIDs": 2048,
+              "notifications": []
+            }
+          ],
+          "unvisited": 0
+        },
+        {
+          "index": 2,
+          "name": "INGRESSI",
+          "list": [
+            {
+              "index": 0,
+              "name": "Zone 0",
+              "Id": 40263,
+              "states": {
+                "redalert": 0,
+                "progress": 0,
+                "bit_showHide": 1,
+                "bit_on": 1,
+                "bit_exludable": 1,
+                "bit_armed": 0,
+                "anomaly": 0,
+                "bit_opened": 0,
+                "bit_notReady": 0,
+                "remote": false,
+                "video": 0
+              },
+              "unvisited": 0,
+              "group": 2,
+              "filters": [
+                "2.0"
+              ],
+              "sonIDs": 0,
+              "notifications": []
+            },
+            {
+              "index": 2,
+              "name": "Zone 2",
+              "Id": 40265,
+              "states": {
+                "redalert": 0,
+                "progress": 0,
+                "bit_showHide": 1,
+                "bit_on": 1,
+                "bit_exludable": 1,
+                "bit_armed": 0,
+                "anomaly": 0,
+                "bit_opened": 0,
+                "bit_notReady": 0,
+                "remote": false,
+                "video": 0
+              },
+              "unvisited": 0,
+              "group": 2,
+              "filters": [
+                "2.2"
+              ],
+              "sonIDs": 0,
+              "notifications": []
+            },
+            {
+              "index": 3,
+              "name": "Zone 3",
+              "Id": 40266,
+              "states": {
+                "redalert": 0,
+                "progress": 0,
+                "bit_showHide": 1,
+                "bit_on": 1,
+                "bit_exludable": 1,
+                "bit_armed": 0,
+                "anomaly": 1,
+                "bit_opened": 1,
+                "bit_notReady": 0,
+                "remote": false,
+                "video": 0
+              },
+              "unvisited": 0,
+              "group": 2,
+              "filters": [
+                "2.3"
+              ],
+              "sonIDs": 0,
+              "notifications": []
+            },
+            {
+              "index": 6,
+              "name": "Zone 6",
+              "Id": 40269,
+              "states": {
+                "redalert": 0,
+                "progress": 0,
+                "bit_showHide": 1,
+                "bit_on": 1,
+                "bit_exludable": 1,
+                "bit_armed": 0,
+                "anomaly": 0,
+                "bit_opened": 0,
+                "bit_notReady": 0,
+                "remote": false,
+                "video": 0
+              },
+              "unvisited": 0,
+              "group": 2,
+              "filters": [
+                "2.6"
+              ],
+              "sonIDs": 0,
+              "notifications": [
+                {
+                  "name": "Allarme Zone 6",
+                  "category": 2,
+                  "serverDate": "Thu, 01 Jan 2026 00:00:00 GMT",
+                  "centralDate": "2026-01-01 00:00:00 +0000",
+                  "centralGroup": 2,
+                  "centralIndex": 6,
+                  "states": {
+                    "bit_showHide": 1,
+                    "anomaly": 1,
+                    "redalert": 1
+                  },
+                  "index": 0,
+                  "group": 5
+                }
+              ]
+            },
+            {
+              "index": 7,
+              "name": "Zone 7",
+              "Id": 40270,
+              "states": {
+                "redalert": 0,
+                "progress": 0,
+                "bit_showHide": 1,
+                "bit_on": 1,
+                "bit_exludable": 1,
+                "bit_armed": 0,
+                "anomaly": 0,
+                "bit_opened": 0,
+                "bit_notReady": 0,
+                "remote": false,
+                "video": 0
+              },
+              "unvisited": 0,
+              "group": 2,
+              "filters": [
+                "2.7"
+              ],
+              "sonIDs": 0,
+              "notifications": []
+            },
+            {
+              "index": 8,
+              "name": "Zone 8",
+              "Id": 40271,
+              "states": {
+                "redalert": 0,
+                "progress": 0,
+                "bit_showHide": 1,
+                "bit_on": 1,
+                "bit_exludable": 1,
+                "bit_armed": 0,
+                "anomaly": 0,
+                "bit_opened": 0,
+                "bit_notReady": 0,
+                "remote": false,
+                "video": 0
+              },
+              "unvisited": 0,
+              "group": 2,
+              "filters": [
+                "2.8"
+              ],
+              "sonIDs": 0,
+              "notifications": []
+            },
+            {
+              "index": 9,
+              "name": "Zone 9",
+              "Id": 40272,
+              "states": {
+                "redalert": 0,
+                "progress": 0,
+                "bit_showHide": 1,
+                "bit_on": 1,
+                "bit_exludable": 1,
+                "bit_armed": 0,
+                "anomaly": 0,
+                "bit_opened": 0,
+                "bit_notReady": 0,
+                "remote": false,
+                "video": 0
+              },
+              "unvisited": 0,
+              "group": 2,
+              "filters": [
+                "2.9"
+              ],
+              "sonIDs": 0,
+              "notifications": []
+            },
+            {
+              "index": 10,
+              "name": "Zone 10",
+              "Id": 40273,
+              "states": {
+                "redalert": 0,
+                "progress": 0,
+                "bit_showHide": 1,
+                "bit_on": 1,
+                "bit_exludable": 1,
+                "bit_armed": 0,
+                "anomaly": 0,
+                "bit_opened": 0,
+                "bit_notReady": 0,
+                "remote": false,
+                "video": 0
+              },
+              "unvisited": 0,
+              "group": 2,
+              "filters": [
+                "2.10"
+              ],
+              "sonIDs": 0,
+              "notifications": []
+            },
+            {
+              "index": 11,
+              "name": "Zone 11",
+              "Id": 40274,
+              "states": {
+                "redalert": 0,
+                "progress": 0,
+                "bit_showHide": 1,
+                "bit_on": 1,
+                "bit_exludable": 1,
+                "bit_armed": 0,
+                "anomaly": 0,
+                "bit_opened": 0,
+                "bit_notReady": 0,
+                "remote": false,
+                "video": 0
+              },
+              "unvisited": 0,
+              "group": 2,
+              "filters": [
+                "2.11"
+              ],
+              "sonIDs": 0,
+              "notifications": []
+            },
+            {
+              "index": 12,
+              "name": "Zone 12",
+              "Id": 40275,
+              "states": {
+                "redalert": 0,
+                "progress": 0,
+                "bit_showHide": 1,
+                "bit_on": 1,
+                "bit_exludable": 1,
+                "bit_armed": 0,
+                "anomaly": 0,
+                "bit_opened": 0,
+                "bit_notReady": 0,
+                "remote": false,
+                "video": 0
+              },
+              "unvisited": 0,
+              "group": 2,
+              "filters": [
+                "2.12"
+              ],
+              "sonIDs": 0,
+              "notifications": []
+            }
+          ],
+          "unvisited": 0
+        },
+        {
+          "index": 3,
+          "name": "USCITE",
+          "list": [
+            {
+              "index": 1,
+              "name": "Output 1",
+              "Id": 40328,
+              "states": {
+                "redalert": null,
+                "progress": 0,
+                "bit_showHide": 1,
+                "bit_on": 0,
+                "bit_exludable": 1,
+                "bit_armed": 0,
+                "anomaly": 0,
+                "bit_opened": 0,
+                "bit_notReady": 0,
+                "remote": false,
+                "video": null
+              },
+              "unvisited": 0,
+              "group": 3,
+              "filters": [
+                "3.1"
+              ],
+              "sonIDs": 0,
+              "notifications": []
+            }
+          ],
+          "unvisited": 0
+        },
+        {
+          "index": 4,
+          "name": "STATO SISTEMA",
+          "list": [
+            {
+              "index": 0,
+              "name": "Segnale GSM",
+              "Id": 40351,
+              "states": {
+                "redalert": null,
+                "progress": 0,
+                "bit_showHide": 1,
+                "bit_on": 0,
+                "bit_exludable": 0,
+                "bit_armed": 1,
+                "anomaly": 0,
+                "bit_opened": 0,
+                "bit_notReady": 0,
+                "remote": false,
+                "video": null
+              },
+              "unvisited": 0,
+              "group": 4,
+              "filters": [
+                "4.0"
+              ],
+              "sonIDs": 0,
+              "notifications": []
+            },
+            {
+              "index": 1,
+              "name": "Livello Batteria",
+              "Id": 40352,
+              "states": {
+                "redalert": null,
+                "progress": 15,
+                "bit_showHide": 1,
+                "bit_on": 1,
+                "bit_exludable": 0,
+                "bit_armed": 1,
+                "anomaly": 0,
+                "bit_opened": 0,
+                "bit_notReady": 1,
+                "remote": false,
+                "video": null
+              },
+              "unvisited": 0,
+              "group": 4,
+              "filters": [
+                "4.1"
+              ],
+              "sonIDs": 0,
+              "notifications": []
+            },
+            {
+              "index": 2,
+              "name": "Power",
+              "Id": 40353,
+              "states": {
+                "redalert": null,
+                "progress": 0,
+                "bit_showHide": 1,
+                "bit_on": 0,
+                "bit_exludable": 0,
+                "bit_armed": 0,
+                "anomaly": 0,
+                "bit_opened": 0,
+                "bit_notReady": 0,
+                "remote": false,
+                "video": null
+              },
+              "unvisited": 0,
+              "group": 4,
+              "filters": [
+                "4.2"
+              ],
+              "sonIDs": 0,
+              "notifications": []
+            },
+            {
+              "index": 3,
+              "name": "Linea Telefonica",
+              "Id": 40354,
+              "states": {
+                "redalert": null,
+                "progress": 0,
+                "bit_showHide": 1,
+                "bit_on": 0,
+                "bit_exludable": 0,
+                "bit_armed": 0,
+                "anomaly": 0,
+                "bit_opened": 0,
+                "bit_notReady": 0,
+                "remote": false,
+                "video": null
+              },
+              "unvisited": 0,
+              "group": 4,
+              "filters": [
+                "4.3"
+              ],
+              "sonIDs": 0,
+              "notifications": []
+            },
+            {
+              "index": 4,
+              "name": "Manipolazione Centrale",
+              "Id": 40355,
+              "states": {
+                "redalert": null,
+                "progress": 0,
+                "bit_showHide": 1,
+                "bit_on": 0,
+                "bit_exludable": 0,
+                "bit_armed": 0,
+                "anomaly": 0,
+                "bit_opened": 0,
+                "bit_notReady": 0,
+                "remote": false,
+                "video": null
+              },
+              "unvisited": 0,
+              "group": 4,
+              "filters": [
+                "4.4"
+              ],
+              "sonIDs": 0,
+              "notifications": []
+            },
+            {
+              "index": 5,
+              "name": "Manipolazione Linea",
+              "Id": 40356,
+              "states": {
+                "redalert": null,
+                "progress": 0,
+                "bit_showHide": 1,
+                "bit_on": 0,
+                "bit_exludable": 0,
+                "bit_armed": 0,
+                "anomaly": 0,
+                "bit_opened": 0,
+                "bit_notReady": 0,
+                "remote": false,
+                "video": null
+              },
+              "unvisited": 0,
+              "group": 4,
+              "filters": [
+                "4.5"
+              ],
+              "sonIDs": 0,
+              "notifications": []
+            },
+            {
+              "index": 6,
+              "name": "Periferiche",
+              "Id": 40357,
+              "states": {
+                "redalert": null,
+                "progress": 0,
+                "bit_showHide": 1,
+                "bit_on": 0,
+                "bit_exludable": 0,
+                "bit_armed": 0,
+                "anomaly": 0,
+                "bit_opened": 0,
+                "bit_notReady": 0,
+                "remote": false,
+                "video": null
+              },
+              "unvisited": 0,
+              "group": 4,
+              "filters": [
+                "4.6"
+              ],
+              "sonIDs": 0,
+              "notifications": []
+            },
+            {
+              "index": 7,
+              "name": "Connessioni",
+              "Id": 40358,
+              "states": {
+                "redalert": null,
+                "progress": 0,
+                "bit_showHide": 1,
+                "bit_on": 0,
+                "bit_exludable": 0,
+                "bit_armed": 0,
+                "anomaly": 0,
+                "bit_opened": 0,
+                "bit_notReady": 0,
+                "remote": false,
+                "video": null
+              },
+              "unvisited": 0,
+              "group": 4,
+              "filters": [
+                "4.7"
+              ],
+              "sonIDs": 0,
+              "notifications": []
+            },
+            {
+              "index": 8,
+              "name": "Wireless",
+              "Id": 40359,
+              "states": {
+                "redalert": null,
+                "progress": 0,
+                "bit_showHide": 1,
+                "bit_on": 0,
+                "bit_exludable": 0,
+                "bit_armed": 0,
+                "anomaly": 0,
+                "bit_opened": 0,
+                "bit_notReady": 0,
+                "remote": false,
+                "video": null
+              },
+              "unvisited": 0,
+              "group": 4,
+              "filters": [
+                "4.8"
+              ],
+              "sonIDs": 0,
+              "notifications": []
+            }
+          ],
+          "unvisited": 0
+        },
+        {
+          "index": 5,
+          "name": "NOTIFICHE",
+          "list": [
+            {
+              "name": "Attivazione Sirena",
+              "category": 2,
+              "serverDate": "Thu, 01 Jan 2026 00:00:00 GMT",
+              "centralDate": "2026-01-01 00:00:00 +0000",
+              "centralGroup": 255,
+              "centralIndex": 0,
+              "states": {
+                "bit_showHide": 1,
+                "anomaly": 1,
+                "redalert": 1
+              },
+              "index": 0,
+              "group": 5
+            },
+            {
+              "name": "Allarme Zone 6",
+              "category": 2,
+              "serverDate": "Thu, 01 Jan 2026 00:00:00 GMT",
+              "centralDate": "2026-01-01 00:00:00 +0000",
+              "centralGroup": 2,
+              "centralIndex": 6,
+              "states": {
+                "bit_showHide": 1,
+                "anomaly": 1,
+                "redalert": 1
+              },
+              "index": 1,
+              "group": 5
+            },
+            {
+              "name": "Ripristino Cavo Di Rete LAN",
+              "category": 3,
+              "serverDate": "Thu, 01 Jan 2026 00:00:00 GMT",
+              "centralDate": "2026-01-01 00:00:00 +0000",
+              "centralGroup": 255,
+              "centralIndex": 0,
+              "states": {
+                "bit_showHide": 1,
+                "anomaly": 1
+              },
+              "index": 2,
+              "group": 5
+            },
+            {
+              "name": "Cavo Di Rete LAN Scollegato",
+              "category": 3,
+              "serverDate": "Thu, 01 Jan 2026 00:00:00 GMT",
+              "centralDate": "2026-01-01 00:00:00 +0000",
+              "centralGroup": 255,
+              "centralIndex": 0,
+              "states": {
+                "bit_showHide": 1,
+                "anomaly": 1
+              },
+              "index": 3,
+              "group": 5
+            }
+          ],
+          "unvisited": 0
+        }
+      ],
+      "videos": [],
+      "ipCameras": []
+    }
+  }
+}
