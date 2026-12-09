@@ -25,4 +25,4 @@ body:
     id: details
     attributes:
       label: Details
-      description: What works and what does not. Attach redacted diagnostics if the setup completed.
+      description: What works and what does not. Do not attach diagnostics or raw captures.

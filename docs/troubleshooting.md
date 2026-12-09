@@ -27,10 +27,9 @@ while) and then asks you to sign in again.
 The meaning of some flags of the central is still being confirmed (see
 [protocol.md](protocol.md)). If a zone or a group shows the wrong state:
 
-1. Download the diagnostics from the integration page (they contain no
-   credentials, ids or names).
-2. Note what the AMC Plus app shows at the same moment.
-3. Open an issue with both.
+Report the model, firmware, protocol version and the difference between Home
+Assistant and AMC Plus. Do not attach full diagnostics, captures or logs to a
+public issue. Older diagnostics can contain household activity.
 
 ## Debug logs
 

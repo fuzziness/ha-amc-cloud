@@ -9,7 +9,7 @@ Live traffic contains your account email, the central ID, the central
 credentials and the names of your zones. Before you paste anything into an
 issue or commit a fixture:
 
-- download diagnostics from Home Assistant (they are redacted), or
+- report the model, firmware and protocol version, not the full diagnostics, or
 - run `python tools/anonymize.py <capture> <output>` and read the output.
 
 `captures/` and `.env` are git-ignored on purpose; keep live data there.

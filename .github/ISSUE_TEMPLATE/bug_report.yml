@@ -5,8 +5,8 @@ body:
   - type: markdown
     attributes:
       value: |
-        Never paste credentials, central IDs or zone names. Diagnostics downloaded
-        from Home Assistant are already redacted.
+        Never paste credentials, central IDs or zone names. Do not upload
+        diagnostics or raw captures; report only the requested details.
   - type: textarea
     id: what
     attributes:
@@ -27,12 +27,6 @@ body:
       placeholder: 2026.12.1 / 0.1.0
     validations:
       required: true
-  - type: textarea
-    id: diagnostics
-    attributes:
-      label: Diagnostics
-      description: Settings → Devices & services → AMC Cloud → ⋮ → Download diagnostics.
-      render: json
   - type: textarea
     id: logs
     attributes:

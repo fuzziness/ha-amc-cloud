@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Callable
-import json
 
 from homeassistant.components.alarm_control_panel import (
     DOMAIN as ALARM_DOMAIN,
@@ -22,7 +21,7 @@ from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.amc_cloud.diagnostics import async_get_config_entry_diagnostics
 
-from ..fake_cloud import CENTRAL_ID, EMAIL, FakeAmcCloud
+from ..fake_cloud import CENTRAL_ID, FakeAmcCloud
 
 CENTRAL_PANEL = "alarm_control_panel.home"
 GROUP_1_PANEL = "alarm_control_panel.home_group_group_1"
@@ -177,7 +176,13 @@ async def test_diagnostics_hide_secrets(
     hass: HomeAssistant, init_integration: MockConfigEntry
 ) -> None:
     diagnostics = await async_get_config_entry_diagnostics(hass, init_integration)
-    text = json.dumps(diagnostics, default=str)
-    for secret in (CENTRAL_ID, EMAIL, "secret", "central-password", "Zone 12", "Home"):
-        assert secret not in text, secret
-    assert diagnostics["available"] is True
+    snapshot = init_integration.runtime_data.data
+    assert diagnostics == {
+        "available": True,
+        "model": "X412",
+        "firmware": "3.73",
+        "protocol_version": 1,
+        "partition_count": len(snapshot.partitions),
+        "zone_count": len(snapshot.zones),
+        "system_item_count": len(snapshot.system),
+    }
