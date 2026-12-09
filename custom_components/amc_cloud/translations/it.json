@@ -15,16 +15,16 @@
       },
       "central": {
         "title": "Centrale",
-        "description": "Inserisci la centrale come l'hai aggiunta nell'app AMC Plus.",
+        "description": "Inserisci l'Account Cloud della centrale, come hai fatto nell'app AMC Plus. In tastiera lo trovi in Utente → Parametri di rete → Account Cloud.",
         "data": {
-          "central_id": "ID centrale",
-          "central_username": "Utente centrale",
-          "central_password": "Password centrale"
+          "central_id": "Codice UID",
+          "central_username": "User Name",
+          "central_password": "Password"
         },
         "data_description": {
           "central_id": "Il codice di 32 caratteri che identifica la centrale.",
-          "central_username": "Utente della centrale abilitato all'uso dell'app.",
-          "central_password": "Password di quell'utente."
+          "central_username": "User Name dell'Account Cloud della centrale.",
+          "central_password": "Password dell'Account Cloud della centrale."
         }
       },
       "reauth_confirm": {
@@ -32,7 +32,7 @@
         "description": "Il cloud AMC ha rifiutato le credenziali di {name}. Inserisci di nuovo le password.",
         "data": {
           "password": "Password account",
-          "central_password": "Password centrale"
+          "central_password": "Password dell'Account Cloud della centrale"
         }
       },
       "reconfigure": {
@@ -41,15 +41,15 @@
         "data": {
           "email": "Email",
           "password": "Password account",
-          "central_username": "Utente centrale",
-          "central_password": "Password centrale"
+          "central_username": "User Name dell'Account Cloud della centrale",
+          "central_password": "Password dell'Account Cloud della centrale"
         }
       }
     },
     "error": {
       "invalid_auth": "Il cloud AMC ha rifiutato l'email o la password.",
-      "invalid_central_auth": "La centrale ha rifiutato l'utente o la password.",
-      "invalid_central_id": "L'ID della centrale deve avere 32 caratteri esadecimali.",
+      "invalid_central_auth": "La centrale ha rifiutato User Name o Password del suo Account Cloud.",
+      "invalid_central_id": "Il Codice UID deve avere 32 caratteri esadecimali.",
       "central_not_found": "Il cloud AMC non conosce questa centrale.",
       "central_unavailable": "In questo momento la centrale non è collegata al cloud AMC.",
       "rate_limited": "Il cloud AMC ha rifiutato troppi accessi. Attendi 10 minuti e riprova.",

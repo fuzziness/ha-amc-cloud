@@ -1,8 +1,12 @@
 # The AMC cloud protocol
 
 What this integration knows about the protocol between the **AMC Plus** app and
-the AMC cloud, and how much of it is confirmed. AMC publishes no documentation:
-everything here comes from
+the AMC cloud, and how much of it is confirmed. AMC documents the panels and the
+app, not the protocol: everything here comes from
+
+- AMC technical documentation: installation manual *K-X series IT v1.72*, the
+  *Compatibilità accessori centrali Serie X* tables (2020), price lists and
+  catalogues (2019–2021);
 
 - the code of the AMC Plus Android app (versions 2.2.4 and 3.0.4), read to
   understand which messages it sends;
@@ -11,8 +15,8 @@ everything here comes from
   [vermut/ha_amc_alarm](https://github.com/vermut/ha_amc_alarm), used only as
   hints: nothing from there counts as confirmed.
 
-Markers: ✅ confirmed on a real central · 📱 read in the code of the AMC Plus app
-(3.0.4) · ⚠️ reported by third parties, not verified (the client handles it
+Markers: ✅ confirmed on a real central · 📄 stated in AMC documentation ·
+📱 read in the code of the AMC Plus app (3.0.4) · ⚠️ reported by third parties, not verified (the client handles it
 defensively) · ❓ hypothesis.
 
 ## Transport
@@ -48,6 +52,16 @@ again).
   "centrals": [{"centralID": "…", "centralUsername": "…", "centralPassword": "…"}]
 }
 ```
+
+The three central fields are the central's *Account Cloud*, which the keypad
+shows in *Utente → Parametri di rete → Account Cloud* 📄: `centralID` is the
+**UID code** (32 hexadecimal characters ✅), `centralUsername` and
+`centralPassword` its **User Name** and **Password**. One account can hold
+several centrals with the same User Name and Password and different UIDs 📄.
+
+On the panel side, the IP1 or XGPRS module keeps the central connected to the
+cloud when *Abilita servizio Cloud* is 1, with a ping every 30 s over SSL 📄.
+With *Telegestione* set to 2 (remote programming) the app is inactive 📄.
 
 `layout: "list"` returns only a summary (`generalStates` with counters);
 `layout: null` returns the whole central document under
@@ -149,6 +163,9 @@ zone there. Both encodings give the same memberships.
 | `progress` | ? (exit delay?) | | ❓ |
 | `bit_exludable` | | can be bypassed | ❓ |
 
+The app shows a zone as at rest (green), open (orange) or in alarm (red) 📄,
+which matches `bit_opened` and `redalert`.
+
 A zone that becomes active flags `anomaly` and `bit_notReady` on every group
 and area listed in its `filters` ✅ (recorded: opening a window made the groups
 and areas containing it "not ready", closing it cleared them).
@@ -158,6 +175,8 @@ In the app, the icon of an entry follows `bit_on` first, then `bit_armed`,
 
 ### System status entries (section 4)
 
+The AMC Plus app shows exactly these system states: battery charge, mains
+power, tamper, GSM signal, PSTN line, peripherals and radio 📄 (manual v1.72).
 Names are localised by the central, so the client matches them by index
 (X412/3.73) ✅: 0 GSM signal, 1 battery, 2 mains power, 3 phone line, 4 panel
 tamper, 5 line tamper, 6 peripherals, 7 connections, 8 wireless. GSM and battery

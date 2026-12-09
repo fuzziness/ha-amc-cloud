@@ -19,29 +19,36 @@ Home Assistant knows about them right away, without polling.
 ## Compatible centrals
 
 The integration talks to the AMC cloud like the AMC Plus app, so it can only
-handle centrals that AMC connects to the app, through an IP or GPRS module.
+handle centrals that AMC connects to the cloud, through an IP or GPRS module.
 Among those, what matters is the **protocol version** the central reports to the
 cloud: this integration implements **version 1**. AMC does not publish which
 models and firmware use each version; setup reads it and, if it is not
 supported, stops with a clear message without creating anything.
 
-| Series | Models | AMC documentation | Support |
-|---|---|---|---|
-| X | X412 | remote management by app with IP or GPRS module [1] | ✅ Tested (firmware 3.73, protocol 1) |
-| X | X824, X864 | same manual and platform as the X412 [1] | 🟡 Should work, not tested |
-| K | K4, K8, K8 plus | same manual as the X series, remote management by app [1] | 🟡 Should work, not tested |
-| X64, XR800 | X64, XR800 | compatible with the AMC Plus app [2] | ❔ Unknown |
-| X V, XR800 V | X824V, X864V, XR800 V | AMC Plus+ app with video verification, later generation [3] | ❔ Unknown: may use another protocol version |
-| C GSM/plus | C24 GSM/plus, C64 GSM/plus | the catalogue lists no app management [2] | ❌ Probably cannot reach the AMC cloud |
+| Series | Models | Firmware | AMC documentation | Support |
+|---|---|---|---|---|
+| X | X412 | 3.73 | remote management through the cloud with IP or GPRS module and app [1] [2] | ✅ Tested (protocol 1) |
+| X | X412, X824, X864 | 3.72, 3.73 | same series and firmware as the tested X412 [1] [3] | 🟡 Should work, not tested |
+| K | K4, K8, K8 plus | | same manual and cloud account as the X series [2]; not in the AMC Plus catalogues [4] | 🟡 Should work, not tested |
+| X64, XR800 | X64-2E8, X64-3E8, XR800 | | compatible with the AMC Plus app [4] | ❔ Unknown |
+| X V | X412V, X824V, X864V | 4.0, 4.1 | later generation: AMC Plus+ app with video verification, IP-1 and GPRS modules from version 4.0, IP-1 W [1] [3] [5] | ❔ Unknown: may use another protocol version |
+| XR800 V | XR800 V | | AMC Plus+ app [5] | ❔ Unknown |
+| C GSM/plus | C24 GSM/plus, C64 GSM/plus | | the catalogues list no app management [4] | ❌ Probably cannot reach the AMC cloud |
 
 Sources, AMC Elettronica documents (in Italian):
 
-1. [Installation manual, X series – K series](https://ctstecnologie.it/wp-content/uploads/2019/10/Manuale-di-installazione-X412.pdf)
-   (K-X series IT v1.72), feature table: "gestione remota IP-GPRS: Software o
-   Apps (Apple – Android)".
-2. [2019 catalogue](https://ctstecnologie.it/wp-content/uploads/2019/10/Catalogo-AMC.pdf),
-   AMC PLUS app page: "Funziona con le centrali d'allarme AMC Serie X, X64, XR800".
-3. [2021 intrusion catalogue](https://ctstecnologie.it/wp-content/uploads/2021/11/CTStecnologie_AMC-Catalogo_Antintrusione.pdf):
+1. *Compatibilità accessori centrali Serie X* (23/01/2020 and 03/11/2020): X
+   series with firmware v3.72 and v3.73, X V series with v4.0 and v4.1.
+2. [Installation manual, X series – K series](https://ctstecnologie.it/wp-content/uploads/2019/10/Manuale-di-installazione-X412.pdf)
+   (K-X series IT v1.72): IP1 and XGPRS modules for the AMC cloud, *Account
+   Cloud* menu (User Name, Password, UID code), app management.
+3. *Price list, September 2019* and *Serie X – Serie X V* data sheet (2020):
+   centrals "telegestibili via Cloud tramite IP e GPRS/3G + APP", the V ones
+   "con videoverifica".
+4. [2019 catalogue](https://ctstecnologie.it/wp-content/uploads/2019/10/Catalogo-AMC.pdf)
+   and 2020 catalogue, AMC PLUS app page: "Funziona con le centrali d'allarme
+   AMC Serie X, X64, XR800".
+5. [2021 intrusion catalogue](https://ctstecnologie.it/wp-content/uploads/2021/11/CTStecnologie_AMC-Catalogo_Antintrusione.pdf):
    X V and XR800 V series with the AMCPlus+ app and the IP-1 W module.
 
 Did you try your central? Please
@@ -74,11 +81,18 @@ Requires Home Assistant 2026.11 or later.
 
 ## Configuration
 
-You need the data you entered in the AMC Plus app:
+You need two sets of data, the same the AMC Plus app uses:
 
-1. **AMC cloud account**: email and password.
-2. **Central**: the 32-character central ID, and the username and password of a
-   central user allowed to use the app.
+1. **AMC cloud account**: the email and password you sign in to the app with.
+2. **Cloud account of the central**: **UID code**, **User Name** and
+   **Password**. The keypad shows them in *Utente → Parametri di rete →
+   Account Cloud* (they are what you entered in the app when adding the
+   central).
+
+The central needs its IP or GPRS module and the *Abilita servizio Cloud*
+parameter on. According to the manual, with *Telegestione* set to 2 (remote
+programming) the app is inactive: most likely this integration too, since it
+uses the same channel.
 
 ### Options
 

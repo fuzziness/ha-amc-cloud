@@ -15,16 +15,16 @@
       },
       "central": {
         "title": "Central",
-        "description": "Enter the central as you added it in the AMC Plus app.",
+        "description": "Enter the cloud account of the central, as you did in the AMC Plus app. The keypad shows it in Utente → Parametri di rete → Account Cloud.",
         "data": {
-          "central_id": "Central ID",
-          "central_username": "Central username",
-          "central_password": "Central password"
+          "central_id": "UID code",
+          "central_username": "User Name",
+          "central_password": "Password"
         },
         "data_description": {
           "central_id": "The 32-character code that identifies the central.",
-          "central_username": "User of the central allowed to use the app.",
-          "central_password": "Password of that user."
+          "central_username": "User Name of the cloud account of the central.",
+          "central_password": "Password of the cloud account of the central."
         }
       },
       "reauth_confirm": {
@@ -32,7 +32,7 @@
         "description": "The AMC cloud rejected the credentials of {name}. Enter the passwords again.",
         "data": {
           "password": "Account password",
-          "central_password": "Central password"
+          "central_password": "Password of the central cloud account"
         }
       },
       "reconfigure": {
@@ -41,15 +41,15 @@
         "data": {
           "email": "Email",
           "password": "Account password",
-          "central_username": "Central username",
-          "central_password": "Central password"
+          "central_username": "User Name of the central cloud account",
+          "central_password": "Password of the central cloud account"
         }
       }
     },
     "error": {
       "invalid_auth": "The AMC cloud rejected the email or the password.",
-      "invalid_central_auth": "The central rejected the username or the password.",
-      "invalid_central_id": "The central ID must be 32 hexadecimal characters.",
+      "invalid_central_auth": "The central rejected the User Name or the Password of its cloud account.",
+      "invalid_central_id": "The UID code must be 32 hexadecimal characters.",
       "central_not_found": "The AMC cloud does not know this central.",
       "central_unavailable": "The central is not connected to the AMC cloud right now.",
       "rate_limited": "The AMC cloud refused too many logins. Wait 10 minutes and try again.",

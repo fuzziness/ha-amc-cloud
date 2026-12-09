@@ -5,6 +5,16 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Setup asks for the central's *Account Cloud* with AMC's own names (UID code,
+  User Name, Password) and says where the keypad shows them.
+- Compatibility table and protocol notes cite AMC documents: compatibility
+  tables (firmware 3.72/3.73 for the X series, 4.0/4.1 for the X V series),
+  price list, data sheets, catalogues and the K-X manual.
+- Troubleshooting covers the cloud service and remote programming settings of
+  the central.
+
 ## [0.1.2] - 2026-12-09
 
 ### Fixed
