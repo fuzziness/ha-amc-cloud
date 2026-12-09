@@ -13,6 +13,12 @@ All notable changes are listed here. The format follows
   account messages, pushes, the central document, central users and their
   codes, and the commands of each version.
 
+### Fixed
+
+- `tools/anonymize.py` replaces the codes of central users also where they are
+  keys of section 7 (and in patch paths), and no longer puts them in the
+  replacement names of users.
+
 ## [0.1.3] - 2026-12-09
 
 ### Changed

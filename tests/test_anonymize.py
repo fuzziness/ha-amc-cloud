@@ -46,3 +46,30 @@ def test_unknown_format_never_overwrites_output(tmp_path: Path, message: object)
     with pytest.raises(ValueError, match="unrecognized"):
         main(["anonymize", str(source), str(output)])
     assert output.read_text() == "existing"
+
+
+def test_user_codes_are_replaced_everywhere() -> None:
+    central = "A" * 32
+    user = {"name": "private-user", "index": 3, "exclusionLists": {"2": [True, [5]]}}
+    reply = {
+        "command": "getStates",
+        "centrals": {central: {"data": [{"index": 7, "users": {"4321": user}}]}},
+    }
+    command = {"command": "setStates", "centralID": central, "userPIN": "4321", "userIdx": 3}
+    path = f"/centrals/{central}/data/7/users/4321/name"
+    patch = {
+        "command": "applyPatch",
+        "patch": [{"op": "replace", "path": path, "value": "private-user"}],
+    }
+    anonymizer = Anonymizer()
+    anonymizer.learn_names(reply)
+    result = [anonymizer.message(message) for message in (reply, command, patch)]
+    assert all(value not in json.dumps(result) for value in ("4321", "private-user"))
+    users = result[0]["centrals"][FAKE_CENTRAL]["data"][0]["users"]
+    assert users == {"0000": {"name": "User 3", "index": 3, "exclusionLists": {"2": [True, [5]]}}}
+    assert (result[1]["userPIN"], result[1]["userIdx"]) == ("0000", 3)
+    assert result[2]["patch"][0] == {
+        "op": "replace",
+        "path": f"/centrals/{FAKE_CENTRAL}/data/7/users/0000/name",
+        "value": "User 3",
+    }

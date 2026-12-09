@@ -26,9 +26,6 @@ REPLACEMENTS = {
     "token": "SESSION-TOKEN",
     "centralUsername": "central-user",
     "centralPassword": "central-password",
-    "userPIN": "0000",
-    "pin": "0000",
-    "code": "0000",
     "regCode": "REG-CODE",
     "regUrl": "amcapp://registration?regCode=",
     "random": "000000",
@@ -38,9 +35,13 @@ REPLACEMENTS = {
     "serverDate": "Thu, 01 Jan 2026 00:00:00 GMT",
     "centralDate": "2026-01-01 00:00:00 +0000",
 }
+# Codes of central users. On versions 2 to 4 they are also the keys of
+# section 7 ``users``; each code is replaced by the same fake code everywhere.
+PIN_FIELDS = {"userPIN", "pin", "code"}
+SENSITIVE = set(REPLACEMENTS) | PIN_FIELDS
 SECTION_LABELS = {0: "Group", 1: "Area", 2: "Zone", 3: "Output", 7: "User"}
 COMMANDS = {"loginUser", "getStates", "setStates", "applyPatch", "checkCentrals"}
-FIELDS = set(REPLACEMENTS) | {
+FIELDS = SENSITIVE | {
     "Id",
     "amcProtoVer",
     "anomaly",
@@ -59,10 +60,12 @@ FIELDS = set(REPLACEMENTS) | {
     "centrals",
     "command",
     "data",
+    "exclusionLists",
     "filters",
     "generalStates",
     "group",
     "index",
+    "installerEnabled",
     "ipCameras",
     "layout",
     "list",
@@ -83,6 +86,7 @@ FIELDS = set(REPLACEMENTS) | {
     "statusID",
     "unvisited",
     "user",
+    "userIdx",
     "userIndex",
     "userState",
     "users",
@@ -98,12 +102,22 @@ class Anonymizer:
     def __init__(self) -> None:
         self.centrals: dict[str, str] = {}
         self.names: dict[str, str] = {}
+        self.pins: dict[str, str] = {}
 
     def central(self, value: str) -> str:
         if value not in self.centrals:
             n = len(self.centrals)
             self.centrals[value] = FAKE_CENTRAL if n == 0 else f"{n:032X}"
         return self.centrals[value]
+
+    def pin(self, value: Any) -> str:
+        """Return a fake user code, the same one for the same real code."""
+        if type(value) is not int and not isinstance(value, str):
+            return "0000"
+        real = str(value)
+        if real not in self.pins:
+            self.pins[real] = f"{len(self.pins):04d}"
+        return self.pins[real]
 
     def learn_names(self, message: Any) -> None:
         """Collect names of sections 0-3 and users before rewriting texts."""
@@ -125,14 +139,16 @@ class Anonymizer:
                         )
                 users = section.get("users")
                 if isinstance(users, dict):
-                    for key, user in users.items():
+                    # Keys are user codes: name users by their index instead.
+                    for user in users.values():
                         if (
-                            key.isascii()
-                            and key.isdecimal()
-                            and isinstance(user, dict)
+                            isinstance(user, dict)
                             and user.get("name")
+                            and type(user.get("index")) is int
                         ):
-                            self.names.setdefault(str(user["name"]).strip(), f"User {key}")
+                            self.names.setdefault(
+                                str(user["name"]).strip(), f"User {user['index']}"
+                            )
 
     def message(self, value: Any) -> Any:
         if not isinstance(value, dict):
@@ -159,9 +175,12 @@ class Anonymizer:
         for token in parts[3:]:
             if token not in FIELDS and not re.fullmatch(r"[0-9]+|-", token):
                 raise ValueError("unknown patch field")
-        if any(token in REPLACEMENTS for token in parts[3:-1]):
+        if any(token in SENSITIVE for token in parts[3:-1]):
             raise ValueError("unsupported nested sensitive field")
         parts[2] = self.central(parts[2])
+        for position in range(4, len(parts)):
+            if parts[position - 1] == "users":
+                parts[position] = self.pin(parts[position])
         result = {"op": operation["op"], "path": "/".join(parts)}
         if operation["op"] != "remove":
             result["value"] = self.rewrite(operation["value"], parts[-1])
@@ -170,6 +189,8 @@ class Anonymizer:
     def rewrite(self, value: Any, key: str | None = None) -> Any:
         if key in REPLACEMENTS and value is not None:
             return REPLACEMENTS[key]
+        if key in PIN_FIELDS and value is not None:
+            return self.pin(value)
         if key == "patch":
             if not isinstance(value, list):
                 raise ValueError("unsupported patch")
@@ -189,17 +210,16 @@ class Anonymizer:
         if isinstance(value, dict):
             result: dict[str, Any] = {}
             for item_key, item in value.items():
-                if not (
-                    item_key in FIELDS
-                    or (key == "centrals" and CENTRAL_ID.fullmatch(item_key))
-                    or (key == "users" and re.fullmatch(r"[0-9]+", item_key))
+                if key == "users" and re.fullmatch(r"[0-9]+", item_key):
+                    new_key = self.pin(item_key)
+                elif key == "centrals" and CENTRAL_ID.fullmatch(item_key):
+                    new_key = self.central(item_key)
+                elif item_key in FIELDS or (
+                    key == "exclusionLists" and re.fullmatch(r"[0-9]+", item_key)
                 ):
+                    new_key = item_key
+                else:
                     raise ValueError("unrecognized cloud field")
-                new_key = (
-                    self.central(item_key)
-                    if isinstance(item_key, str) and CENTRAL_ID.match(item_key)
-                    else item_key
-                )
                 result[new_key] = self.rewrite(item, item_key)
             if key == "user" and "name" in result:
                 result["name"] = "Jane"
