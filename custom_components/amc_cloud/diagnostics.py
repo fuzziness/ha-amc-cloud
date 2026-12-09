@@ -52,6 +52,6 @@ async def async_get_config_entry_diagnostics(
         "entry": async_redact_data(entry.as_dict(), TO_REDACT),
         "available": client.available,
         "capabilities": asdict(client.capabilities) if client.capabilities else None,
-        "snapshot": async_redact_data(_plain(asdict(coordinator.data)), TO_REDACT),
+        "snapshot": async_redact_data(_plain(coordinator.data.as_dict()), TO_REDACT),
         "raw_central": async_redact_data(client.raw_central, TO_REDACT),
     }

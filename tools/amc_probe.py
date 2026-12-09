@@ -18,7 +18,6 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-from dataclasses import asdict
 from datetime import UTC, datetime
 import getpass
 import json
@@ -149,7 +148,7 @@ async def main() -> int:
             return 1
         show(snapshot)
         if args.dump:
-            print(json.dumps(asdict(snapshot), indent=2, default=str))
+            print(json.dumps(snapshot.as_dict(), indent=2, default=str))
         if args.action == "snapshot":
             await client.close()
             return 0

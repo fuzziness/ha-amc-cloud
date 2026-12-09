@@ -17,6 +17,7 @@ docs/protocol.md. Observed on an X412/3.73:
 """
 
 from collections.abc import Iterable, Mapping
+from types import MappingProxyType
 from typing import Any, Final
 
 from ..models import (
@@ -170,8 +171,8 @@ class ProtocolV1:
             parents = {partition.key, *groups_by_area.get(index, ())}
             for zone_index in _children(area):
                 parents_by_zone.setdefault(zone_index, set()).update(parents)
-        zones = tuple(
-            Zone(
+        zones = {
+            index: Zone(
                 index=index,
                 name=name,
                 open=_flag(states, "bit_opened"),
@@ -184,7 +185,7 @@ class ProtocolV1:
                 ),
             )
             for index, name, states, zone in _entries(raw, SECTION_ZONES)
-        )
+        }
         system = tuple(
             SystemItem(
                 index=index,
@@ -202,7 +203,7 @@ class ProtocolV1:
             firmware=firmware,
             protocol_version=self.version,
             partitions=tuple(partitions),
-            zones=zones,
+            zones_by_index=MappingProxyType(zones),
             system=system,
         )
 

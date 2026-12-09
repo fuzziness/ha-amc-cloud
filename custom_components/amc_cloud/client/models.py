@@ -4,8 +4,10 @@ Protocol adapters (see ``protocols/``) turn the raw cloud document into these
 objects; the Home Assistant integration only ever sees these.
 """
 
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from enum import StrEnum
+from types import MappingProxyType
+from typing import Any
 
 
 class ArmState(StrEnum):
@@ -125,20 +127,40 @@ class CentralSnapshot:
     firmware: str | None
     protocol_version: int
     partitions: tuple[Partition, ...] = ()
-    zones: tuple[Zone, ...] = ()
+    zones_by_index: MappingProxyType[int, Zone] = field(
+        default_factory=lambda: MappingProxyType({}), hash=False
+    )
     system: tuple[SystemItem, ...] = ()
 
     def partition(self, ref: PartitionRef) -> Partition | None:
         """Return the partition matching ``ref``, if any."""
         return next((p for p in self.partitions if p.ref == ref), None)
 
+    @property
+    def zones(self) -> tuple[Zone, ...]:
+        """Return the zones in the order reported by the central."""
+        return tuple(self.zones_by_index.values())
+
     def zone(self, index: int) -> Zone | None:
         """Return the zone with the given index, if any."""
-        return next((z for z in self.zones if z.index == index), None)
+        return self.zones_by_index.get(index)
 
     def system_item(self, index: int) -> SystemItem | None:
         """Return the system status entry with the given index, if any."""
         return next((s for s in self.system if s.index == index), None)
+
+    def as_dict(self) -> dict[str, Any]:
+        """Export the snapshot for diagnostics without exposing internal indexes."""
+        return {
+            "central_id": self.central_id,
+            "name": self.name,
+            "model": self.model,
+            "firmware": self.firmware,
+            "protocol_version": self.protocol_version,
+            "partitions": [asdict(partition) for partition in self.partitions],
+            "zones": [asdict(zone) for zone in self.zones_by_index.values()],
+            "system": [asdict(item) for item in self.system],
+        }
 
 
 @dataclass(frozen=True, slots=True)

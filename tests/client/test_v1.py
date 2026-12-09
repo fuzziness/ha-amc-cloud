@@ -64,6 +64,19 @@ def test_system_status(snapshot: CentralSnapshot) -> None:
     assert gsm.level == 0
 
 
+def test_zone_lookup_and_export_use_sparse_ids_in_panel_order() -> None:
+    raw = central_document()
+    raw["data"][2]["list"].reverse()
+    snapshot = get_protocol(1).parse(CENTRAL_ID, raw)
+    expected = [12, 11, 10, 9, 8, 7, 6, 3, 2, 0]
+    assert list(snapshot.zones_by_index) == expected
+    assert all(snapshot.zone(zone.index) is zone for zone in snapshot.zones)
+    assert snapshot.zone(1) is None
+    exported = snapshot.as_dict()
+    assert "zones_by_index" not in exported
+    assert [zone["index"] for zone in exported["zones"]] == expected
+
+
 def test_triggered_when_armed_with_alarm() -> None:
     raw = central_document()
     raw["data"][0]["list"][0]["states"]["redalert"] = 1
