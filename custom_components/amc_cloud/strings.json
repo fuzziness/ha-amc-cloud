@@ -67,21 +67,21 @@
     "step": {
       "init": {
         "title": "Options",
-        "description": "Codes and the groups or areas armed by each mode of the central panel.",
+        "description": "Codes, and which groups and areas of your central each mode of the central panel arms. Groups and areas are the ones programmed in your central; away, home and night are Home Assistant's arming modes.",
         "data": {
           "code": "Code",
           "code_arm_required": "Ask the code to arm too",
-          "away_partitions": "Away arms",
-          "home_partitions": "Home arms",
-          "night_partitions": "Night arms",
+          "away_partitions": "Groups and areas for \"Away\"",
+          "home_partitions": "Groups and areas for \"Home\"",
+          "night_partitions": "Groups and areas for \"Night\"",
           "user_index": "Central user number"
         },
         "data_description": {
           "code": "If set, Home Assistant asks for it before disarming. Leave empty for no code.",
           "code_arm_required": "If off, the code is asked only to disarm.",
-          "away_partitions": "Groups or areas armed by \"Arm away\" on the central panel.",
-          "home_partitions": "Groups or areas armed by \"Arm home\". Leave empty to hide the mode.",
-          "night_partitions": "Groups or areas armed by \"Arm night\". Leave empty to hide the mode.",
+          "away_partitions": "Armed by \"Arm away\" on the central panel. Until you choose, the first group programmed in the central.",
+          "home_partitions": "Armed by \"Arm home\" on the central panel. Leave empty to hide the mode.",
+          "night_partitions": "Armed by \"Arm night\" on the central panel. Leave empty to hide the mode.",
           "user_index": "Number of the central user whose PIN is used."
         }
       }

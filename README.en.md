@@ -10,11 +10,10 @@ Control AMC Elettronica alarm centrals from Home Assistant through the AMC cloud
 the same service the **AMC Plus** app uses. Changes are pushed by the cloud, so
 Home Assistant knows about them right away, without polling.
 
-> [!IMPORTANT]
-> This is an unofficial project, not affiliated with or endorsed by AMC
-> Elettronica; trademarks and logos belong to their owners. It relies on an
-> undocumented cloud protocol that may change at any time. Test it before you
-> rely on it for the security of your home.
+> **Important:** this is an unofficial project, not affiliated with or
+> endorsed by AMC Elettronica; trademarks and logos belong to their owners. It
+> relies on an undocumented cloud protocol that may change at any time. Test it
+> before you rely on it for the security of your home.
 
 ## Compatible centrals
 
@@ -35,21 +34,25 @@ supported, stops with a clear message without creating anything.
 | XR800 V | XR800 V | | AMC Plus+ app [5] | ❔ Unknown |
 | C GSM/plus | C24 GSM/plus, C64 GSM/plus | | the catalogues list no app management [4] | ❌ Probably cannot reach the AMC cloud |
 
-Sources, AMC Elettronica documents (in Italian):
+Sources, AMC Elettronica documents (in Italian unless noted):
 
 1. *Compatibilità accessori centrali Serie X* (23/01/2020 and 03/11/2020): X
    series with firmware v3.72 and v3.73, X V series with v4.0 and v4.1.
-2. [Installation manual, X series – K series](https://ctstecnologie.it/wp-content/uploads/2019/10/Manuale-di-installazione-X412.pdf)
-   (K-X series IT v1.72): IP1 and XGPRS modules for the AMC cloud, *Account
-   Cloud* menu (User Name, Password, UID code), app management.
+2. X and K series installation manual (v1.72, Downloads on the
+   [AMC X 824 V product page](https://www.amcelettronica.com/it/prodotti/dettaglio/centrale-allarme_x-824-v)):
+   IP1 and XGPRS modules for the AMC cloud, *Account Cloud* menu (User Name,
+   Password, UID code), app management. See also the
+   [K and X series user manual](https://www.amcelettronica.com/it/prodotti/download/centrale-allarme_x-412-v/SerieKX-Utente-v1.1-IT.pdf).
 3. *Price list, September 2019* and *Serie X – Serie X V* data sheet (2020):
    centrals "telegestibili via Cloud tramite IP e GPRS/3G + APP", the V ones
    "con videoverifica".
-4. [2019 catalogue](https://ctstecnologie.it/wp-content/uploads/2019/10/Catalogo-AMC.pdf)
-   and 2020 catalogue, AMC PLUS app page: "Funziona con le centrali d'allarme
-   AMC Serie X, X64, XR800".
-5. [2021 intrusion catalogue](https://ctstecnologie.it/wp-content/uploads/2021/11/CTStecnologie_AMC-Catalogo_Antintrusione.pdf):
-   X V and XR800 V series with the AMCPlus+ app and the IP-1 W module.
+4. 2019 and 2020 catalogues, AMC PLUS app page: "Funziona con le centrali
+   d'allarme AMC Serie X, X64, XR800". See also the AMC pages for
+   [X64 (English)](https://www.amcelettronica.com/en/products/detail/x64-x64-v_hybrid-control-panel),
+   [XR800](https://www.amcelettronica.com/it/prodotti/dettaglio/xr800-xr800-v)
+   and [C24 and C64 GSM/plus software](https://www.amcelettronica.com/it/prodotti/dettaglio/soft-v140build254).
+5. 2021 intrusion catalogue: X V and XR800 V series with the AMCPlus+ app and
+   the IP-1 W module. See also the [X V series data sheet](https://www.amcelettronica.com/it/prodotti/download/centrale-allarme_x-412-v/2501-SerieX-IT.pdf).
 
 Did you try your central? Please
 [report it](https://github.com/fuzziness/ha-amc-cloud/issues/new?template=central_report.yml),
@@ -59,7 +62,7 @@ whatever the result: that is how a model moves from 🟡 or ❔ to ✅.
 
 | Entity | What it shows or does |
 |---|---|
-| Alarm panel of the central | Arm away, home and night, each mapped to the groups or areas you choose; disarm |
+| Alarm panel of the central | Home Assistant's arming modes (away, home, night), each linked to the groups and areas of your central that you choose; disarm |
 | Alarm panel per group and area | Arm and disarm each partition on its own |
 | Zone (one device per zone) | Open or motion, alarm, bypassed |
 | Central diagnostics | Mains power, panel and line tamper, phone line, peripherals, connections, wireless, battery and GSM signal |
@@ -100,11 +103,23 @@ uses the same channel.
 |---|---|
 | Code | If set, Home Assistant asks for it before disarming. Leave empty for no code. |
 | Ask the code to arm too | If off, the code is needed only to disarm. |
-| Away / Home / Night arms | Which groups or areas each mode of the central panel arms. By default "away" arms the first group; empty modes are hidden. |
+| Groups and areas for "Away", "Home", "Night" | Which groups and areas of your central each mode of the central panel arms: see below. |
 
-The central panel shows *armed away*, *home* or *night* when all the groups or
-areas of that mode are armed, and *armed custom bypass* when some are armed in
-another combination. Disarming it disarms every armed group and area.
+#### The modes of the central panel
+
+Groups and areas are the ones programmed in your central, with the names and
+zones chosen by whoever installed it: every system has its own. Home Assistant,
+instead, gives an alarm panel three standard arming modes: *away*, *home* and
+*night*. In the options you choose which of your groups and areas each mode
+arms; for example, "Away" can arm the group covering the whole system and
+"Night" the one that leaves free the zones where people move at night. A mode
+with no groups or areas is not shown. Until you choose, "Away" arms the first
+group programmed in the central and the other two modes are not shown.
+
+The state of the panel follows the same choice: it shows a mode as armed when
+all the groups and areas linked to it are armed, and *armed custom bypass* when
+another combination is armed. Disarming it disarms every armed group and area.
+Each group and area also has a panel of its own, to arm them one at a time.
 
 ## How it works
 
@@ -136,3 +151,8 @@ limits, transient errors) guided the robustness of the client.
 ## License
 
 [MIT](LICENSE)
+
+This project is independent and **is not affiliated with, connected to,
+sponsored or endorsed by AMC Elettronica in any way**. AMC, AMC Plus and their
+logos are trademarks of their owners, used only to say which products the
+integration works with.

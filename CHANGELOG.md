@@ -14,6 +14,10 @@ All notable changes are listed here. The format follows
   price list, data sheets, catalogues and the K-X manual.
 - Troubleshooting covers the cloud service and remote programming settings of
   the central.
+- The options explain that groups and areas are the ones programmed in each
+  central, and that away, home and night are Home Assistant's arming modes.
+- README: clearer statement that the project is not affiliated with AMC
+  Elettronica; no English labels in the Italian version.
 
 ## [0.1.2] - 2026-12-09
 

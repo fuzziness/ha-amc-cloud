@@ -11,11 +11,11 @@ cloud AMC, lo stesso servizio usato dall'app **AMC Plus**. È il cloud a inviare
 variazioni, quindi Home Assistant le riceve subito, senza interrogare la centrale
 a intervalli.
 
-> [!IMPORTANT]
-> È un progetto non ufficiale, senza alcun legame con AMC Elettronica né
-> approvazione da parte sua; marchi e loghi appartengono ai rispettivi titolari.
-> Si basa su un protocollo cloud non documentato che può cambiare in qualsiasi
-> momento. Provalo bene prima di affidargli la sicurezza della tua casa.
+> **Importante:** è un progetto non ufficiale, senza alcun legame con AMC
+> Elettronica né approvazione da parte sua; marchi e loghi appartengono ai
+> rispettivi titolari. Si basa su un protocollo cloud non documentato che può
+> cambiare in qualsiasi momento. Provalo bene prima di affidargli la sicurezza
+> della tua casa.
 
 ## Centrali compatibili
 
@@ -41,17 +41,21 @@ Fonti, documenti di AMC Elettronica:
 
 1. *Compatibilità accessori centrali Serie X* (23/01/2020 e 03/11/2020): Serie X
    con firmware v3.72 e v3.73, Serie X V con v4.0 e v4.1.
-2. [Manuale di installazione Serie X – Serie K](https://ctstecnologie.it/wp-content/uploads/2019/10/Manuale-di-installazione-X412.pdf)
-   (K-X series IT v1.72): moduli IP1 e XGPRS per il cloud AMC, menu *Account
-   Cloud* (User Name, Password, Codice UID), gestione via app.
+2. Manuale di installazione Serie X – Serie K (v1.72, sezione Download della
+   [scheda AMC X 824 V](https://www.amcelettronica.com/it/prodotti/dettaglio/centrale-allarme_x-824-v)):
+   moduli IP1 e XGPRS per il cloud AMC, menu *Account Cloud* (User Name,
+   Password, Codice UID), gestione via app. È disponibile anche il
+   [manuale utente delle serie K e X](https://www.amcelettronica.com/it/prodotti/download/centrale-allarme_x-412-v/SerieKX-Utente-v1.1-IT.pdf).
 3. *Listino prezzi settembre 2019* e scheda *Serie X – Serie X V* (2020):
    centrali «telegestibili via Cloud tramite IP e GPRS/3G + APP», le V «con
    videoverifica».
-4. [Catalogo 2019](https://ctstecnologie.it/wp-content/uploads/2019/10/Catalogo-AMC.pdf)
-   e catalogo 2020, pagina dell'app AMC PLUS: «Funziona con le centrali
-   d'allarme AMC Serie X, X64, XR800».
-5. [Catalogo antintrusione 2021](https://ctstecnologie.it/wp-content/uploads/2021/11/CTStecnologie_AMC-Catalogo_Antintrusione.pdf):
-   Serie X V e XR800 V con app AMCPlus+ e modulo IP-1 W.
+4. Cataloghi 2019 e 2020, pagina dell'app AMC PLUS: «Funziona con le centrali
+   d'allarme AMC Serie X, X64, XR800». Vedi anche le schede AMC per
+   [X64](https://www.amcelettronica.com/en/products/detail/x64-x64-v_hybrid-control-panel),
+   [XR800](https://www.amcelettronica.com/it/prodotti/dettaglio/xr800-xr800-v)
+   e il [software per C24 e C64 GSM/plus](https://www.amcelettronica.com/it/prodotti/dettaglio/soft-v140build254).
+5. Catalogo antintrusione 2021: Serie X V e XR800 V con app AMCPlus+ e
+   modulo IP-1 W. Vedi anche la [scheda tecnica della serie X V](https://www.amcelettronica.com/it/prodotti/download/centrale-allarme_x-412-v/2501-SerieX-IT.pdf).
 
 Hai provato la tua centrale?
 [Segnalacelo](https://github.com/fuzziness/ha-amc-cloud/issues/new?template=central_report.yml),
@@ -61,7 +65,7 @@ qualunque sia il risultato: è il modo per spostare un modello da 🟡 o ❔ a �
 
 | Entità | Cosa mostra o fa |
 |---|---|
-| Pannello d'allarme della centrale | Inserimento fuori casa, in casa e notte, ognuno associato ai gruppi o alle aree che scegli; disinserimento |
+| Pannello d'allarme della centrale | Le modalità di inserimento di Home Assistant (fuori casa, in casa, notte), ognuna collegata ai gruppi e alle aree della tua centrale che scegli tu; disinserimento |
 | Pannello per ogni gruppo e area | Inserisce e disinserisce ogni partizione da sola |
 | Zona (un dispositivo per zona) | Aperta o in movimento, allarme, esclusa |
 | Diagnostica della centrale | Alimentazione di rete, manomissione centrale e linea, linea telefonica, periferiche, connessioni, wireless, batteria e segnale GSM |
@@ -102,12 +106,25 @@ per questa integrazione, che usa lo stesso canale.
 |---|---|
 | Codice | Se impostato, Home Assistant lo chiede prima di disinserire. Lascia vuoto per non usare codici. |
 | Chiedi il codice anche per inserire | Se disattivato, il codice serve solo per disinserire. |
-| Fuori casa / In casa / Notte inserisce | Quali gruppi o aree inserisce ciascuna modalità del pannello della centrale. Di default "fuori casa" inserisce il primo gruppo; le modalità vuote sono nascoste. |
+| Gruppi e aree per «Fuori casa», «In casa», «Notte» | Quali gruppi e aree della tua centrale inserisce ciascuna modalità del pannello della centrale: vedi sotto. |
 
-Il pannello della centrale risulta *inserito fuori casa*, *in casa* o *notte*
-quando sono inseriti tutti i gruppi o le aree di quella modalità, e *inserito
-con esclusioni* quando ne sono inseriti alcuni in un'altra combinazione.
-Disinserirlo disinserisce tutti i gruppi e le aree inseriti.
+#### Le modalità del pannello della centrale
+
+Gruppi e aree sono quelli programmati nella tua centrale, con i nomi e le zone
+che ha deciso chi l'ha installata: ogni impianto ha i suoi. Home Assistant,
+invece, prevede per un pannello d'allarme tre modalità di inserimento standard:
+*fuori casa*, *in casa* e *notte*. Nelle opzioni scegli quali dei tuoi gruppi e
+aree inserisce ciascuna modalità; per esempio, «Fuori casa» può inserire il
+gruppo che copre tutto l'impianto e «Notte» quello che lascia libere le zone
+dove ci si muove di notte. Una modalità senza gruppi né aree non compare.
+Finché non scegli nulla, «Fuori casa» inserisce il primo gruppo programmato
+nella centrale e le altre due modalità non compaiono.
+
+Lo stato del pannello segue la stessa scelta: risulta inserito in una modalità
+quando sono inseriti tutti i gruppi e le aree che le hai associato, e *inserito
+con esclusioni* quando è inserita un'altra combinazione. Disinserirlo
+disinserisce tutti i gruppi e le aree inseriti. Ogni gruppo e ogni area hanno
+comunque anche un pannello proprio, per inserirli uno alla volta.
 
 ## Come funziona
 
@@ -139,3 +156,8 @@ agli accessi, errori transitori) hanno guidato la robustezza del client.
 ## Licenza
 
 [MIT](LICENSE)
+
+Questo progetto è indipendente e **non è affiliato, collegato, sponsorizzato né
+approvato in alcun modo da AMC Elettronica**. AMC, AMC Plus e i relativi loghi
+sono marchi dei rispettivi titolari e sono usati solo per indicare con quali
+prodotti funziona l'integrazione.

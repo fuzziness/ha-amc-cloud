@@ -67,21 +67,21 @@
     "step": {
       "init": {
         "title": "Opzioni",
-        "description": "Codici e gruppi o aree inseriti da ciascuna modalità del pannello della centrale.",
+        "description": "Codici e quali gruppi e aree della tua centrale inserisce ciascuna modalità del pannello della centrale. Gruppi e aree sono quelli programmati nella tua centrale; fuori casa, in casa e notte sono le modalità di inserimento di Home Assistant.",
         "data": {
           "code": "Codice",
           "code_arm_required": "Chiedi il codice anche per inserire",
-          "away_partitions": "Fuori casa inserisce",
-          "home_partitions": "In casa inserisce",
-          "night_partitions": "Notte inserisce",
+          "away_partitions": "Gruppi e aree per «Fuori casa»",
+          "home_partitions": "Gruppi e aree per «In casa»",
+          "night_partitions": "Gruppi e aree per «Notte»",
           "user_index": "Numero utente della centrale"
         },
         "data_description": {
           "code": "Se impostato, Home Assistant lo chiede prima di disinserire. Lascia vuoto per non usare codici.",
           "code_arm_required": "Se disattivato, il codice viene chiesto solo per disinserire.",
-          "away_partitions": "Gruppi o aree inseriti da \"Inserisci fuori casa\" sul pannello della centrale.",
-          "home_partitions": "Gruppi o aree inseriti da \"Inserisci in casa\". Lascia vuoto per nascondere la modalità.",
-          "night_partitions": "Gruppi o aree inseriti da \"Inserisci notte\". Lascia vuoto per nascondere la modalità.",
+          "away_partitions": "Inseriti da «Inserisci fuori casa» sul pannello della centrale. Finché non scegli, il primo gruppo programmato nella centrale.",
+          "home_partitions": "Inseriti da «Inserisci in casa» sul pannello della centrale. Lascia vuoto per nascondere la modalità.",
+          "night_partitions": "Inseriti da «Inserisci notte» sul pannello della centrale. Lascia vuoto per nascondere la modalità.",
           "user_index": "Numero dell'utente della centrale di cui si usa il PIN."
         }
       }
