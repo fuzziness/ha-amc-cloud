@@ -7,6 +7,7 @@ from collections.abc import AsyncIterator, Callable
 import contextlib
 import json
 import logging
+from unittest.mock import AsyncMock, Mock
 
 import aiohttp
 import pytest
@@ -90,6 +91,19 @@ async def test_wrong_account(fake_cloud: FakeAmcCloud, websession: aiohttp.Clien
     with pytest.raises(AmcAuthError):
         await client.connect()
     assert not client.available
+
+
+async def test_redirected_handshake_never_sends_login(
+    amc_client: AmcCloudClient, websession: aiohttp.ClientSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    socket = AsyncMock()
+    socket._response = Mock(history=(object(),))
+    monkeypatch.setattr(websession, "ws_connect", AsyncMock(return_value=socket))
+    with pytest.raises(AmcConnectionError, match="redirected"):
+        await amc_client.connect()
+    socket.close.assert_awaited_once()
+    socket.send_str.assert_not_awaited()
+    assert not amc_client.available
 
 
 async def test_rate_limited(fake_cloud: FakeAmcCloud, amc_client: AmcCloudClient) -> None:

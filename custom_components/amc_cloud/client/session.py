@@ -96,6 +96,9 @@ class AmcCloudSession:
             self._ws = await self._websession.ws_connect(
                 self._url, heartbeat=self._heartbeat, autoping=True
             )
+            if self._ws._response.history:
+                await self._ws.close()
+                raise AmcConnectionError("redirected AMC WebSocket handshake rejected")
         except (aiohttp.ClientError, TimeoutError, OSError) as err:
             raise AmcConnectionError(f"cannot connect to the AMC cloud: {err}") from err
         self._reader = asyncio.create_task(self._read_loop(), name="amc_cloud reader")
