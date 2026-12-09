@@ -9,7 +9,6 @@ on a specific protocol version.
 import asyncio
 from collections.abc import Callable, Mapping
 import contextlib
-import copy
 from dataclasses import dataclass
 import logging
 import math
@@ -100,7 +99,7 @@ class AmcCloudClient:
         self._central = central
         self._url = url
         self._timings = timings or Timings()
-        self._document: dict[str, Any] = {"centrals": {}}
+        self._raw: dict[str, Any] | None = None
         self._protocol: CentralProtocol | None = None
         self._snapshot: CentralSnapshot | None = None
         self._session: AmcCloudSession | None = None
@@ -136,12 +135,6 @@ class AmcCloudClient:
     def available(self) -> bool:
         """Return True while the cloud and the central are both reachable."""
         return self._available
-
-    @property
-    def raw_central(self) -> dict[str, Any]:
-        """Return a copy of the raw central document, for diagnostics."""
-        raw = self._document["centrals"].get(self.central_id, {})
-        return copy.deepcopy(raw) if isinstance(raw, dict) else {}
 
     def add_listener(self, listener: Listener) -> Callable[[], None]:
         """Call ``listener`` on every change of state or availability."""
@@ -289,7 +282,7 @@ class AmcCloudClient:
         if status == STATUS_ERROR:
             if reply.get("message") == MESSAGE_PLEASE_LOGIN:
                 raise _PleaseLoginError(MESSAGE_PLEASE_LOGIN)
-            raise AmcProtocolError(f"getStates failed: {reply.get('message')}")
+            raise AmcProtocolError("getStates failed")
         centrals = reply.get("centrals")
         raw = centrals.get(self.central_id) if isinstance(centrals, Mapping) else None
         if not isinstance(raw, dict):
@@ -299,19 +292,23 @@ class AmcCloudClient:
         if text.lower().startswith(WRONG_LOGIN_PREFIX):
             raise AmcCentralAuthError(text)
         if status == STATUS_KO or status_id != CENTRAL_STATUS_WORKING:
-            reason = text or f"statusID {status_id}"
-            self._set_available(False, reason)
-            raise AmcCentralUnavailableError(reason)
-        protocol = get_protocol(protocol_version(raw))
-        current = self._document["centrals"].get(self.central_id)
+            raise AmcCentralUnavailableError("central is not working")
         if reply.get("layout") == LAYOUT_LIST:
-            if not isinstance(current, dict):
+            if self._raw is None:
                 raise AmcProtocolError("received a summary before the full central state")
-            current.update({key: value for key, value in raw.items() if key != "data"})
-        else:
-            self._document["centrals"][self.central_id] = raw
+            raw = {**self._raw, **{key: value for key, value in raw.items() if key != "data"}}
+        protocol = get_protocol(protocol_version(raw))
+        try:
+            snapshot = protocol.parse(self.central_id, raw)
+        except (KeyError, TypeError, ValueError, AttributeError) as err:
+            raise AmcProtocolError("cannot read the central state") from err
+        if not snapshot.partitions:
+            raise AmcProtocolError("central has no readable partitions")
+        self._raw = raw
         self._protocol = protocol
-        self._reparse()
+        if snapshot != self._snapshot:
+            self._snapshot = snapshot
+            self._notify()
         if self._session is not None and reply.get("layout") != LAYOUT_LIST:
             self._set_available(True, log=self._worked)
 
@@ -322,33 +319,34 @@ class AmcCloudClient:
         elif command == CMD_CHECK_CENTRALS:
             self._schedule_refresh()
         elif command == CMD_GET_STATES:
-            self._ingest_states(message)
+            try:
+                self._ingest_states(message)
+            except AmcError as err:
+                self._invalidate(
+                    refresh=isinstance(err, (AmcProtocolError, UnsupportedProtocolError))
+                )
+                raise
         else:
             _LOGGER.debug("Ignoring push %s", command)
 
     def _apply_patch(self, operations: Any) -> None:
-        if not isinstance(operations, list) or self.central_id not in self._document["centrals"]:
-            self._schedule_refresh()
+        if self._raw is None or not self._available:
             return
-        if errors := apply_patch(self._document, operations):
-            _LOGGER.debug("Patch partly failed (%s), reloading the state", errors[0])
-            self._schedule_refresh()
+        document = {"centrals": {self.central_id: self._raw}}
+        if not isinstance(operations, list) or apply_patch(document, operations):
+            self._invalidate(refresh=True)
+            return
         try:
-            self._reparse()
-        except AmcProtocolError:
-            self._schedule_refresh()
+            self._ingest_states(document)
+        except AmcError:
+            self._invalidate(refresh=True)
 
-    def _reparse(self) -> None:
-        raw = self._document["centrals"].get(self.central_id)
-        if self._protocol is None or not isinstance(raw, dict):
-            return
-        try:
-            snapshot = self._protocol.parse(self.central_id, raw)
-        except (KeyError, TypeError, ValueError, AttributeError) as err:
-            raise AmcProtocolError("cannot read the central state") from err
-        if snapshot != self._snapshot:
-            self._snapshot = snapshot
-            self._notify()
+    def _invalidate(self, *, refresh: bool) -> None:
+        was_available = self._available
+        self._raw = None
+        self._set_available(False, "no confirmed central state")
+        if was_available and refresh:
+            self._schedule_refresh()
 
     def _schedule_refresh(self) -> None:
         if self._closing.is_set() or (self._refresh_task and not self._refresh_task.done()):
@@ -396,6 +394,7 @@ class AmcCloudClient:
         return delay * random.uniform(0.8, 1.2)
 
     async def _drop_session(self, reason: str, *, log: bool = True) -> None:
+        self._raw = None
         session, self._session = self._session, None
         if session is not None:
             await session.close()

@@ -50,13 +50,6 @@ def test_parse_builds_a_complete_snapshot(version: int) -> None:
 
 
 @pytest.mark.parametrize("version", VERSIONS)
-def test_parse_tolerates_a_document_without_data(version: int) -> None:
-    snapshot = get_protocol(version).parse(CENTRAL_ID, {"status": "working X/1.0"})
-    assert snapshot.partitions == ()
-    assert snapshot.zones == ()
-
-
-@pytest.mark.parametrize("version", VERSIONS)
 @pytest.mark.parametrize("arm", [True, False])
 @pytest.mark.parametrize(
     "target",

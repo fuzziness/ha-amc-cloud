@@ -20,6 +20,7 @@ from collections.abc import Iterable, Mapping
 from types import MappingProxyType
 from typing import Any, Final
 
+from ..errors import AmcProtocolError
 from ..models import (
     ArmState,
     CentralSnapshot,
@@ -87,13 +88,15 @@ def _int(value: Any) -> int | None:
 
 def _section(raw: Mapping[str, Any], index: int) -> list[Mapping[str, Any]]:
     data = raw.get("data")
-    if not isinstance(data, list):
-        return []
-    for section in data:
+    for section in data if isinstance(data, list) else ():
         if isinstance(section, Mapping) and _int(section.get("index")) == index:
             items = section.get("list")
             if isinstance(items, list):
+                if index in _SECTION_KINDS and not all(isinstance(item, Mapping) for item in items):
+                    raise AmcProtocolError("invalid partition list")
                 return [item for item in items if isinstance(item, Mapping)]
+    if index in _SECTION_KINDS:
+        raise AmcProtocolError("missing partition section")
     return []
 
 
@@ -103,6 +106,12 @@ def _entries(
     for item in _section(raw, section):
         index = _int(item.get("index"))
         states = item.get("states")
+        if section in _SECTION_KINDS and (
+            index is None
+            or not isinstance(states, Mapping)
+            or states.get("bit_showHide") not in (0, 1, "0", "1")
+        ):
+            raise AmcProtocolError("invalid partition entry")
         if index is None or not isinstance(states, Mapping):
             continue
         if not _flag(states, "bit_showHide"):
@@ -212,6 +221,8 @@ class ProtocolV1:
     def _partition(
         kind: PartitionKind, index: int, name: str, states: Mapping[str, Any]
     ) -> Partition:
+        if states.get("bit_on") not in (0, 1, "0", "1"):
+            raise AmcProtocolError("invalid partition arm state")
         armed = _flag(states, "bit_on")
         alarm = _flag(states, "redalert")
         if armed and alarm:

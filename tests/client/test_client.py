@@ -187,6 +187,38 @@ async def test_bad_patch_triggers_a_reload(
     await fake_cloud.wait_for("getStates", count=2)
 
 
+@pytest.mark.parametrize("failure", ["missing_sections", "invalid_partition", "partial_patch"])
+async def test_unconfirmed_state_blocks_commands_until_full_refresh(
+    amc_client: AmcCloudClient, fake_cloud: FakeAmcCloud, failure: str
+) -> None:
+    before = await amc_client.connect()
+    session = amc_client._session
+    assert session is not None
+    if failure == "partial_patch":
+        message = {
+            "command": "applyPatch",
+            "patch": [
+                {"op": "replace", "path": f"{ROOT}/realName", "value": "Partial"},
+                {"op": "remove", "path": f"{ROOT}/missing"},
+            ],
+        }
+    else:
+        raw = json.loads(json.dumps(fake_cloud.central))
+        if failure == "missing_sections":
+            del raw["data"]
+        else:
+            del raw["data"][0]["list"][0]["states"]["bit_on"]
+        message = {"command": "getStates", "centrals": {CENTRAL_ID: raw}}
+    session._handle_text(json.dumps(message))
+    assert amc_client.snapshot is before
+    assert not amc_client.available
+    with pytest.raises(AmcConnectionError):
+        await amc_client.arm(GROUP_1)
+    assert not fake_cloud.sent("setStates")
+    await eventually(lambda: amc_client.available)
+    assert amc_client.snapshot == before
+
+
 @pytest.mark.parametrize("push", ["getStates", "applyPatch", "offline"])
 async def test_refresh_preserves_the_next_frame(
     fake_cloud: FakeAmcCloud, amc_client: AmcCloudClient, monkeypatch: pytest.MonkeyPatch, push: str
