@@ -12,6 +12,7 @@ All notable changes are listed here. The format follows
 - Protocol notes cover versions 1 to 4 as the AMC Plus 3.2.0 app handles them:
   account messages, pushes, the central document, central users and their
   codes, and the commands of each version.
+- GSM signal and battery levels round down, as in the AMC Plus app.
 
 ### Fixed
 

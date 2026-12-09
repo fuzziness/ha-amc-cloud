@@ -63,7 +63,8 @@ _SYSTEM_KINDS: Final = {
 }
 _LEVEL_KINDS: Final = {SystemItemKind.GSM_SIGNAL, SystemItemKind.BATTERY}
 
-# Levels (GSM signal, battery) are reported on a 0..15 scale.
+# Levels (GSM signal, battery) are reported on a 0..15 scale; the AMC Plus app
+# shows them as a percentage rounded down.
 _LEVEL_SCALE: Final = 15
 
 # JSON booleans: the cloud silently ignores 1 and null (tested on X412/3.73).
@@ -147,7 +148,7 @@ def _level(states: Mapping[str, Any]) -> int | None:
     progress = _int(states.get("progress"))
     if progress is None or progress < 0:
         return None
-    return round(min(progress, _LEVEL_SCALE) * 100 / _LEVEL_SCALE)
+    return min(progress, _LEVEL_SCALE) * 100 // _LEVEL_SCALE
 
 
 class ProtocolV1:

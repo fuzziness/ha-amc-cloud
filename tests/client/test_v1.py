@@ -64,6 +64,16 @@ def test_system_status(snapshot: CentralSnapshot) -> None:
     assert gsm.level == 0
 
 
+def test_levels_round_down_like_the_app() -> None:
+    raw = central_document()
+    system = next(section for section in raw["data"] if section["index"] == 4)
+    gsm = next(item for item in system["list"] if item["index"] == 0)
+    gsm["states"]["progress"] = 10
+    item = get_protocol(1).parse(CENTRAL_ID, raw).system_item(0)
+    assert item is not None
+    assert item.level == 66  # 10 of 15
+
+
 def test_zone_lookup_and_export_use_sparse_ids_in_panel_order() -> None:
     raw = central_document()
     raw["data"][2]["list"].reverse()
