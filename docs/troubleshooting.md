@@ -40,5 +40,4 @@ logger:
     custom_components.amc_cloud: debug
 ```
 
-Debug logs show every message exchanged with the cloud, with credentials, tokens
-and central ids hidden. Zone names are not hidden: check before sharing.
+Transport debug logs show the names of commands sent and received, not their payloads.

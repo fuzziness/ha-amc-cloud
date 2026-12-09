@@ -308,7 +308,9 @@ class AmcCloudClient:
             raise AmcCentralUnavailableError(text or f"statusID {status_id}")
         protocol = get_protocol(protocol_version(raw))
         current = self._document["centrals"].get(self.central_id)
-        if reply.get("layout") == LAYOUT_LIST and isinstance(current, dict):
+        if reply.get("layout") == LAYOUT_LIST:
+            if not isinstance(current, dict):
+                raise AmcProtocolError("received a summary before the full central state")
             current.update({key: value for key, value in raw.items() if key != "data"})
         else:
             self._document["centrals"][self.central_id] = raw
@@ -328,6 +330,9 @@ class AmcCloudClient:
                 self._set_available(False, str(err))
             except AmcError as err:
                 _LOGGER.debug("Ignoring unsolicited getStates: %s", err)
+            else:
+                if self._session is not None and message.get("layout") != LAYOUT_LIST:
+                    self._set_available(True)
         else:
             _LOGGER.debug("Ignoring push %s", command)
 
@@ -338,7 +343,10 @@ class AmcCloudClient:
         if errors := apply_patch(self._document, operations):
             _LOGGER.debug("Patch partly failed (%s), reloading the state", errors[0])
             self._schedule_refresh()
-        self._reparse()
+        try:
+            self._reparse()
+        except AmcProtocolError:
+            self._schedule_refresh()
 
     def _reparse(self) -> None:
         raw = self._document["centrals"].get(self.central_id)
@@ -346,10 +354,8 @@ class AmcCloudClient:
             return
         try:
             snapshot = self._protocol.parse(self.central_id, raw)
-        except KeyError, TypeError, ValueError, AttributeError:
-            _LOGGER.warning("Cannot read the state of the central, reloading it", exc_info=True)
-            self._schedule_refresh()
-            return
+        except (KeyError, TypeError, ValueError, AttributeError) as err:
+            raise AmcProtocolError("cannot read the central state") from err
         if snapshot != self._snapshot:
             self._snapshot = snapshot
             self._notify()

@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 from collections.abc import AsyncIterator, Callable
 import contextlib
+import logging
 
 import aiohttp
 import pytest
@@ -16,6 +17,7 @@ from custom_components.amc_cloud.client import (
     AmcCentralUnavailableError,
     AmcCloudClient,
     AmcConnectionError,
+    AmcProtocolError,
     AmcRateLimitedError,
     ArmState,
     CentralCredentials,
@@ -182,6 +184,50 @@ async def test_bad_patch_triggers_a_reload(
     await amc_client.connect()
     await fake_cloud.push_patch({"op": "replace", "path": f"{ROOT}/data/2/list/99", "value": {}})
     await fake_cloud.wait_for("getStates", count=2)
+
+
+async def test_full_state_push_restores_availability_without_polling(
+    fake_cloud: FakeAmcCloud, amc_client: AmcCloudClient
+) -> None:
+    await amc_client.connect()
+    await fake_cloud.push(
+        {"command": "getStates", "status": "ko", "centrals": {CENTRAL_ID: {"statusID": -1}}}
+    )
+    await eventually(lambda: not amc_client.available)
+    await fake_cloud.push_states()
+    await eventually(lambda: amc_client.available)
+    assert len(fake_cloud.sent("getStates")) == 1
+
+
+async def test_initial_summary_cannot_initialize_entities(
+    fake_cloud: FakeAmcCloud, amc_client: AmcCloudClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def send_summary(ws: object, data: object) -> None:
+        await fake_cloud.push(
+            {"command": "getStates", "layout": "list", "centrals": {CENTRAL_ID: {"statusID": 1}}}
+        )
+
+    monkeypatch.setattr(fake_cloud, "_states", send_summary)
+    with pytest.raises(AmcProtocolError, match="summary"):
+        await amc_client.connect()
+    assert amc_client.snapshot is None
+    assert not amc_client.available
+
+
+async def test_debug_logs_omit_payloads(
+    fake_cloud: FakeAmcCloud, amc_client: AmcCloudClient, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.DEBUG, logger="custom_components.amc_cloud.client.session")
+    await amc_client.connect()
+    await fake_cloud.push_patch(
+        {"op": "replace", "path": f"{ROOT}/realName", "value": "private-marker"}
+    )
+    await eventually(
+        lambda: amc_client.snapshot is not None and amc_client.snapshot.name == "private-marker"
+    )
+    assert "Received applyPatch" in caplog.text
+    for private_value in (CENTRAL_ID, EMAIL, TOKEN, CENTRAL_PASSWORD, "Zone 12", "private-marker"):
+        assert private_value not in caplog.text
 
 
 async def test_check_centrals_triggers_a_reload(

@@ -126,38 +126,10 @@ def _filter_memberships(item: Mapping[str, Any]) -> set[str]:
     return keys
 
 
-def _children(item: Mapping[str, Any]) -> set[int]:
+def _children(item: Mapping[str, Any]) -> Iterable[int]:
     """Indexes of the children of a group or area: ``sonIDs`` is a bit mask."""
     mask = _int(item.get("sonIDs")) or 0
-    return {bit for bit in range(mask.bit_length()) if mask >> bit & 1}
-
-
-def _memberships(raw: Mapping[str, Any]) -> dict[int, frozenset[str]]:
-    """Map each zone index to the keys of the groups and areas containing it.
-
-    Groups contain areas and areas contain zones, through ``sonIDs``; replies
-    seen in 2022 also listed the ancestors of a zone in its ``filters``.
-    """
-    areas_of_zone: dict[int, set[int]] = {}
-    for area_index, _, _, area in _entries(raw, SECTION_AREAS):
-        for zone_index in _children(area):
-            areas_of_zone.setdefault(zone_index, set()).add(area_index)
-    groups_of_area: dict[int, set[int]] = {}
-    for group_index, _, _, group in _entries(raw, SECTION_GROUPS):
-        for area_index in _children(group):
-            groups_of_area.setdefault(area_index, set()).add(group_index)
-    result: dict[int, frozenset[str]] = {}
-    for zone_index, _, _, zone in _entries(raw, SECTION_ZONES):
-        keys = _filter_memberships(zone)
-        for area_index in areas_of_zone.get(zone_index, ()):
-            keys.add(PartitionRef(PartitionKind.AREA, area_index).key)
-            keys.update(
-                PartitionRef(PartitionKind.GROUP, group_index).key
-                for group_index in groups_of_area.get(area_index, ())
-            )
-        keys.discard(f"zone_{zone_index}")
-        result[zone_index] = frozenset(keys)
-    return result
+    return (bit for bit in range(mask.bit_length()) if mask >> bit & 1)
 
 
 def _level(states: Mapping[str, Any]) -> int | None:
@@ -183,12 +155,21 @@ class ProtocolV1:
     def parse(self, central_id: str, raw: Mapping[str, Any]) -> CentralSnapshot:
         """Build a snapshot from a version 1 central document."""
         model, firmware = parse_model_firmware(raw.get("status"))
-        partitions = tuple(
-            self._partition(kind, index, name, states)
-            for kind, section in _PARTITION_SECTIONS.items()
-            for index, name, states, _ in _entries(raw, section)
-        )
-        memberships = _memberships(raw)
+        partitions: list[Partition] = []
+        groups_by_area: dict[int, set[str]] = {}
+        for index, name, states, group in _entries(raw, SECTION_GROUPS):
+            partition = self._partition(PartitionKind.GROUP, index, name, states)
+            partitions.append(partition)
+            for area_index in _children(group):
+                groups_by_area.setdefault(area_index, set()).add(partition.key)
+
+        parents_by_zone: dict[int, set[str]] = {}
+        for index, name, states, area in _entries(raw, SECTION_AREAS):
+            partition = self._partition(PartitionKind.AREA, index, name, states)
+            partitions.append(partition)
+            parents = {partition.key, *groups_by_area.get(index, ())}
+            for zone_index in _children(area):
+                parents_by_zone.setdefault(zone_index, set()).update(parents)
         zones = tuple(
             Zone(
                 index=index,
@@ -198,9 +179,11 @@ class ProtocolV1:
                 fault=_flag(states, "anomaly") and not _flag(states, "bit_opened"),
                 bypassed=not _flag(states, "bit_on"),
                 armed=_flag(states, "bit_armed") and _flag(states, "bit_on"),
-                partitions=memberships.get(index, frozenset()),
+                partitions=frozenset(_filter_memberships(zone)).union(
+                    parents_by_zone.get(index, ())
+                ),
             )
-            for index, name, states, _ in _entries(raw, SECTION_ZONES)
+            for index, name, states, zone in _entries(raw, SECTION_ZONES)
         )
         system = tuple(
             SystemItem(
@@ -218,7 +201,7 @@ class ProtocolV1:
             model=model,
             firmware=firmware,
             protocol_version=self.version,
-            partitions=partitions,
+            partitions=tuple(partitions),
             zones=zones,
             system=system,
         )

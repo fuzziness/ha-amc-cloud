@@ -32,42 +32,9 @@ from .models import CentralCredentials
 _LOGGER = logging.getLogger(__name__)
 
 _CENTRAL_ID = re.compile(r"^[0-9A-Fa-f]{32}$")
-_SENSITIVE_KEYS = frozenset(
-    {
-        "token",
-        "password",
-        "email",
-        "centralPassword",
-        "centralUsername",
-        "userPIN",
-        "pin",
-        "regCode",
-        "random",
-        "deviceToken",
-    }
-)
 
 type PushHandler = Callable[[dict[str, Any]], None]
 type TraceHook = Callable[[str, dict[str, Any]], None]
-
-
-def redact(value: Any) -> Any:
-    """Return a copy of a message safe to log: secrets and central ids hidden."""
-    if isinstance(value, Mapping):
-        result: dict[str, Any] = {}
-        for key, item in value.items():
-            if key in _SENSITIVE_KEYS:
-                result[key] = "**REDACTED**"
-            elif isinstance(key, str) and _CENTRAL_ID.match(key):
-                result["**CENTRAL**"] = redact(item)
-            else:
-                result[key] = redact(item)
-        return result
-    if isinstance(value, list):
-        return [redact(item) for item in value]
-    if isinstance(value, str) and _CENTRAL_ID.match(value):
-        return "**REDACTED**"
-    return value
 
 
 def normalize_message(data: Any) -> dict[str, Any] | None:
@@ -203,7 +170,7 @@ class AmcCloudSession:
         """Send a command without waiting for a reply."""
         if self._ws is None or self._ws.closed or self.closed:
             raise AmcConnectionError("not connected to the AMC cloud")
-        _LOGGER.debug("Sending %s", redact(payload))
+        _LOGGER.debug("Sending %s", payload.get("command"))
         if self._trace is not None:
             self._trace("out", payload)
         try:
@@ -235,9 +202,9 @@ class AmcCloudSession:
         except ValueError:
             message = None
         if message is None:
-            _LOGGER.debug("Ignoring a message that is not a command: %.200s", text)
+            _LOGGER.debug("Ignoring a message that is not a command")
             return
-        _LOGGER.debug("Received %s", redact(message))
+        _LOGGER.debug("Received %s", message["command"])
         if self._trace is not None:
             self._trace("in", message)
         future = self._waiters.get(str(message.get("command")))
