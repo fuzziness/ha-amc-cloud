@@ -9,6 +9,9 @@ All notable changes are listed here. The format follows
 
 - Compatibility table: firmware of the X V (4.0–4.40), K (1.77) and K V
   (2.0–2.40) series, from AMC's 2024–2025 compatibility matrices.
+- Protocol notes cover versions 1 to 4 as the AMC Plus 3.2.0 app handles them:
+  account messages, pushes, the central document, central users and their
+  codes, and the commands of each version.
 
 ## [0.1.3] - 2026-12-09
 

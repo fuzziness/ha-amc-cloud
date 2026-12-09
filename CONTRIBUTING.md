@@ -87,10 +87,12 @@ command needs. To add version N:
 
 If the version needs a user PIN, set `requires_user_pin=True` in its
 capabilities: the options then ask for the central user number, and the panels
-forward the code to the central instead of checking it locally.
+forward the code to the central instead of checking it locally. Versions 2 to 4
+send the code as `userPIN` (a string) and the user number as `userIdx` (a
+number).
 
-What is already known about versions 2 and 3 is in
-[docs/protocol.md](docs/protocol.md#protocol-versions-2-and-3-not-implemented).
+What is already known about versions 2, 3 and 4 is in
+[docs/protocol.md](docs/protocol.md#protocol-versions).
 
 ## Pull requests
 
