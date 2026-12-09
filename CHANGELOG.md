@@ -5,6 +5,8 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-09
+
 ### Changed
 
 - Compatibility table: firmware of the X V (4.0–4.40), K (1.77) and K V
@@ -13,12 +15,32 @@ All notable changes are listed here. The format follows
   account messages, pushes, the central document, central users and their
   codes, and the commands of each version.
 - GSM signal and battery levels round down, as in the AMC Plus app.
+- Diagnostics contain only a technical summary: model, firmware, protocol
+  version, availability and how many partitions, zones and system entries the
+  central has. Bug reports ask for these instead of full diagnostics.
+- `tools/amc_probe.py` records raw traffic only with `--capture`, in a private
+  file.
+- CI: actions pinned to a commit; only the job that uploads the release zip can
+  write to the repository.
 
 ### Fixed
 
+- A state that cannot be read (groups or areas missing or malformed) no longer
+  replaces the last good one: the central becomes unavailable and the full state
+  is reloaded.
+- A malformed `amcProtoVer` is rejected instead of being read as version 1.
+- `tools/anonymize.py` refuses messages, fields and patch paths it does not
+  know instead of exporting them, and drops capture timestamps, free text and
+  camera data.
 - `tools/anonymize.py` replaces the codes of central users also where they are
   keys of section 7 (and in patch paths), and no longer puts them in the
   replacement names of users.
+
+### Security
+
+- A redirected WebSocket handshake is refused before any credentials are sent.
+- Logs no longer contain error texts from the cloud or the name of the central;
+  messages with unknown commands are ignored.
 
 ## [0.1.3] - 2026-12-09
 
