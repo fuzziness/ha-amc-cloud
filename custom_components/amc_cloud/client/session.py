@@ -26,14 +26,14 @@ from .const import (
     TOO_MANY_REQUESTS,
     WS_URL,
 )
-from .errors import AmcAuthError, AmcConnectionError, AmcProtocolError, AmcRateLimitedError
+from .errors import AmcAuthError, AmcConnectionError, AmcError, AmcRateLimitedError
 from .models import CentralCredentials
 
 _LOGGER = logging.getLogger(__name__)
 
 _CENTRAL_ID = re.compile(r"^[0-9A-Fa-f]{32}$")
 
-type PushHandler = Callable[[dict[str, Any]], None]
+type MessageHandler = Callable[[dict[str, Any]], None]
 type TraceHook = Callable[[str, dict[str, Any]], None]
 
 
@@ -61,7 +61,7 @@ class AmcCloudSession:
     def __init__(
         self,
         websession: aiohttp.ClientSession,
-        on_push: PushHandler,
+        on_message: MessageHandler,
         *,
         url: str = WS_URL,
         heartbeat: float | None = HEARTBEAT_SECONDS,
@@ -75,7 +75,7 @@ class AmcCloudSession:
         """
         self._websession = websession
         self._trace = trace
-        self._on_push = on_push
+        self._on_message = on_message
         self._url = url
         self._heartbeat = heartbeat
         self._response_timeout = response_timeout
@@ -132,9 +132,9 @@ class AmcCloudSession:
 
     async def get_states(
         self, centrals: list[CentralCredentials], layout: str | None = None
-    ) -> dict[str, Any]:
-        """Ask for the state of ``centrals`` and return the raw reply."""
-        return await self.request(
+    ) -> None:
+        """Ask for state and wait until the reader has delivered it."""
+        await self.request(
             {
                 "command": CMD_GET_STATES,
                 "token": self.token,
@@ -208,10 +208,16 @@ class AmcCloudSession:
         if self._trace is not None:
             self._trace("in", message)
         future = self._waiters.get(str(message.get("command")))
-        if future is not None and not future.done():
+        if future is not None and future.done():
+            future = None
+        if message["command"] == CMD_GET_STATES or future is None:
+            try:
+                self._on_message(message)
+            except AmcError as err:
+                if future is not None:
+                    future.set_exception(err)
+                else:
+                    _LOGGER.debug("Push could not be processed: %s", err)
+                return
+        if future is not None:
             future.set_result(message)
-            return
-        try:
-            self._on_push(message)
-        except AmcProtocolError:
-            _LOGGER.debug("Push could not be processed", exc_info=True)

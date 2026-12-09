@@ -166,7 +166,7 @@ class AmcCloudClient:
             return self._snapshot
         session = AmcCloudSession(
             self._websession,
-            self._handle_push,
+            self._handle_message,
             url=self._url,
             heartbeat=self._timings.heartbeat,
             response_timeout=self._timings.response_timeout,
@@ -175,16 +175,16 @@ class AmcCloudClient:
         await session.open()
         try:
             await self._login(session)
+            self._session = session
             await self._load_states(session)
         except BaseException:
+            self._session = None
             await session.close()
+            self._set_available(False, log=False)
             raise
-        self._session = session
-        recovered = self._worked
         self._worked = True
         self._central_auth_failures = 0
         self._reconnect_attempts = 0
-        self._set_available(True, log=recovered)
         assert self._snapshot is not None
         return self._snapshot
 
@@ -235,12 +235,7 @@ class AmcCloudClient:
         if session is None or session.closed:
             raise AmcConnectionError("not connected to the AMC cloud")
         async with self._refresh_lock:
-            try:
-                await self._load_states(session)
-            except AmcCentralUnavailableError as err:
-                self._set_available(False, str(err))
-                raise
-        self._set_available(True)
+            await self._load_states(session)
 
     # -- Commands ------------------------------------------------------------
 
@@ -280,15 +275,14 @@ class AmcCloudClient:
         await session.login(self._email, self._password)
 
     async def _load_states(self, session: AmcCloudSession) -> None:
-        reply = await session.get_states([self._central])
         try:
-            self._ingest_states(reply)
+            await session.get_states([self._central])
         except _PleaseLoginError:
             elapsed = asyncio.get_running_loop().time() - self._last_login
             if elapsed < self._timings.relogin_guard:
                 raise AmcConnectionError("the cloud keeps asking to log in again") from None
             await self._login(session)
-            self._ingest_states(await session.get_states([self._central]))
+            await session.get_states([self._central])
 
     def _ingest_states(self, reply: Mapping[str, Any]) -> None:
         status = reply.get("status")
@@ -305,7 +299,9 @@ class AmcCloudClient:
         if text.lower().startswith(WRONG_LOGIN_PREFIX):
             raise AmcCentralAuthError(text)
         if status == STATUS_KO or status_id != CENTRAL_STATUS_WORKING:
-            raise AmcCentralUnavailableError(text or f"statusID {status_id}")
+            reason = text or f"statusID {status_id}"
+            self._set_available(False, reason)
+            raise AmcCentralUnavailableError(reason)
         protocol = get_protocol(protocol_version(raw))
         current = self._document["centrals"].get(self.central_id)
         if reply.get("layout") == LAYOUT_LIST:
@@ -316,23 +312,17 @@ class AmcCloudClient:
             self._document["centrals"][self.central_id] = raw
         self._protocol = protocol
         self._reparse()
+        if self._session is not None and reply.get("layout") != LAYOUT_LIST:
+            self._set_available(True, log=self._worked)
 
-    def _handle_push(self, message: dict[str, Any]) -> None:
+    def _handle_message(self, message: dict[str, Any]) -> None:
         command = message.get("command")
         if command == CMD_APPLY_PATCH:
             self._apply_patch(message.get("patch"))
         elif command == CMD_CHECK_CENTRALS:
             self._schedule_refresh()
         elif command == CMD_GET_STATES:
-            try:
-                self._ingest_states(message)
-            except AmcCentralUnavailableError as err:
-                self._set_available(False, str(err))
-            except AmcError as err:
-                _LOGGER.debug("Ignoring unsolicited getStates: %s", err)
-            else:
-                if self._session is not None and message.get("layout") != LAYOUT_LIST:
-                    self._set_available(True)
+            self._ingest_states(message)
         else:
             _LOGGER.debug("Ignoring push %s", command)
 

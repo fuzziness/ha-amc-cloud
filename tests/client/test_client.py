@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 from collections.abc import AsyncIterator, Callable
 import contextlib
+import json
 import logging
 
 import aiohttp
@@ -184,6 +185,36 @@ async def test_bad_patch_triggers_a_reload(
     await amc_client.connect()
     await fake_cloud.push_patch({"op": "replace", "path": f"{ROOT}/data/2/list/99", "value": {}})
     await fake_cloud.wait_for("getStates", count=2)
+
+
+@pytest.mark.parametrize("push", ["getStates", "applyPatch", "offline"])
+async def test_refresh_preserves_the_next_frame(
+    fake_cloud: FakeAmcCloud, amc_client: AmcCloudClient, monkeypatch: pytest.MonkeyPatch, push: str
+) -> None:
+    await amc_client.connect()
+    session = amc_client._session
+    assert session is not None
+    raw = {**fake_cloud.central, "realName": "Reply"}
+    reply = {"command": "getStates", "centrals": {CENTRAL_ID: raw}}
+    if push == "applyPatch":
+        following = {
+            "command": push,
+            "patch": [{"op": "replace", "path": f"{ROOT}/realName", "value": "Push"}],
+        }
+    elif push == "getStates":
+        following = {"command": push, "centrals": {CENTRAL_ID: {**raw, "realName": "Push"}}}
+    else:
+        following = {"command": "getStates", "centrals": {CENTRAL_ID: {"statusID": -1}}}
+
+    async def deliver_buffered_frames(payload: object) -> None:
+        session._handle_text(json.dumps(reply))
+        session._handle_text(json.dumps(following))
+
+    monkeypatch.setattr(session, "send", deliver_buffered_frames)
+    await amc_client.refresh()
+    assert amc_client.snapshot is not None
+    assert amc_client.snapshot.name == ("Reply" if push == "offline" else "Push")
+    assert amc_client.available == (push != "offline")
 
 
 async def test_full_state_push_restores_availability_without_polling(
