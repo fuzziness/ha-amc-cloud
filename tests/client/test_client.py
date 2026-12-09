@@ -315,6 +315,20 @@ async def test_check_centrals_triggers_a_reload(
     await fake_cloud.wait_for("getStates", count=2)
 
 
+async def test_error_logs_omit_remote_text_and_panel_name(
+    amc_client: AmcCloudClient, fake_cloud: FakeAmcCloud, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.DEBUG, logger="custom_components.amc_cloud.client")
+    fake_cloud.central["realName"] = "private-panel-marker"
+    await amc_client.connect()
+    await fake_cloud.push({"command": "private-command-marker"})
+    await fake_cloud.push(
+        {"command": "getStates", "centrals": {CENTRAL_ID: {"status": "wrong login private-marker"}}}
+    )
+    await eventually(lambda: not amc_client.available)
+    assert "private" not in caplog.text
+
+
 @pytest.mark.parametrize(
     ("target", "fields"),
     [

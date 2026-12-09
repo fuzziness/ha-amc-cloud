@@ -290,7 +290,7 @@ class AmcCloudClient:
         text = str(raw.get("status") or "")
         status_id = raw.get("statusID")
         if text.lower().startswith(WRONG_LOGIN_PREFIX):
-            raise AmcCentralAuthError(text)
+            raise AmcCentralAuthError("central login rejected")
         if status == STATUS_KO or status_id != CENTRAL_STATUS_WORKING:
             raise AmcCentralUnavailableError("central is not working")
         if reply.get("layout") == LAYOUT_LIST:
@@ -428,13 +428,10 @@ class AmcCloudClient:
         self._available = available
         self._wake.set()
         if log and available:
-            _LOGGER.info("Central %s is reachable again", self._snapshot_name())
+            _LOGGER.info("Central is reachable again")
         elif log:
-            _LOGGER.warning("Central %s is unavailable: %s", self._snapshot_name(), reason)
+            _LOGGER.warning("Central is unavailable: %s", reason)
         self._notify()
-
-    def _snapshot_name(self) -> str:
-        return self._snapshot.name if self._snapshot else "AMC"
 
     def _notify(self) -> None:
         for listener in list(self._listeners):

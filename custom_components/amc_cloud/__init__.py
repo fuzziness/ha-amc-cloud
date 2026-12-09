@@ -110,10 +110,10 @@ async def _async_keep_connected(
     try:
         await client.run()
     except AmcAuthError, AmcCentralAuthError:
-        _LOGGER.warning("The AMC cloud rejected the credentials of %s", entry.title)
+        _LOGGER.warning("The AMC cloud rejected the credentials")
         entry.async_start_reauth(hass)
     except UnsupportedProtocolError as err:
-        _LOGGER.error("%s: %s", entry.title, err)
+        _LOGGER.error("%s", err)
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: AmcConfigEntry) -> None:

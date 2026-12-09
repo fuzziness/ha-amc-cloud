@@ -17,8 +17,11 @@ from typing import Any
 import aiohttp
 
 from .const import (
+    CMD_APPLY_PATCH,
+    CMD_CHECK_CENTRALS,
     CMD_GET_STATES,
     CMD_LOGIN,
+    CMD_SET_STATES,
     HEARTBEAT_SECONDS,
     RATE_LIMIT_BACKOFF_SECONDS,
     RESPONSE_TIMEOUT_SECONDS,
@@ -32,6 +35,7 @@ from .models import CentralCredentials
 _LOGGER = logging.getLogger(__name__)
 
 _CENTRAL_ID = re.compile(r"^[0-9A-Fa-f]{32}$")
+_COMMANDS = (CMD_LOGIN, CMD_GET_STATES, CMD_SET_STATES, CMD_CHECK_CENTRALS, CMD_APPLY_PATCH)
 
 type MessageHandler = Callable[[dict[str, Any]], None]
 type TraceHook = Callable[[str, dict[str, Any]], None]
@@ -100,7 +104,9 @@ class AmcCloudSession:
                 await self._ws.close()
                 raise AmcConnectionError("redirected AMC WebSocket handshake rejected")
         except (aiohttp.ClientError, TimeoutError, OSError) as err:
-            raise AmcConnectionError(f"cannot connect to the AMC cloud: {err}") from err
+            raise AmcConnectionError(
+                f"cannot connect to the AMC cloud: {type(err).__name__}"
+            ) from None
         self._reader = asyncio.create_task(self._read_loop(), name="amc_cloud reader")
 
     async def wait_closed(self) -> None:
@@ -130,8 +136,8 @@ class AmcCloudSession:
             self.token = token
             return token
         if TOO_MANY_REQUESTS in status.lower():
-            raise AmcRateLimitedError(status, retry_after=RATE_LIMIT_BACKOFF_SECONDS)
-        raise AmcAuthError(status or "login rejected")
+            raise AmcRateLimitedError("login rate limited", retry_after=RATE_LIMIT_BACKOFF_SECONDS)
+        raise AmcAuthError("login rejected")
 
     async def get_states(
         self, centrals: list[CentralCredentials], layout: str | None = None
@@ -179,7 +185,7 @@ class AmcCloudSession:
         try:
             await self._ws.send_str(json.dumps(payload))
         except (aiohttp.ClientError, OSError, RuntimeError) as err:
-            raise AmcConnectionError(f"cannot send {payload.get('command')}: {err}") from err
+            raise AmcConnectionError(f"cannot send command: {type(err).__name__}") from None
 
     async def _read_loop(self) -> None:
         assert self._ws is not None
@@ -189,10 +195,10 @@ class AmcCloudSession:
                 if message.type is aiohttp.WSMsgType.TEXT:
                     self._handle_text(message.data)
                 elif message.type is aiohttp.WSMsgType.ERROR:
-                    reason = AmcConnectionError(f"connection error: {self._ws.exception()}")
+                    reason = AmcConnectionError("WebSocket read error")
                     break
         except (aiohttp.ClientError, OSError) as err:
-            reason = AmcConnectionError(f"connection error: {err}")
+            reason = AmcConnectionError(f"connection error: {type(err).__name__}")
         finally:
             for future in self._waiters.values():
                 if not future.done():
@@ -207,10 +213,14 @@ class AmcCloudSession:
         if message is None:
             _LOGGER.debug("Ignoring a message that is not a command")
             return
-        _LOGGER.debug("Received %s", message["command"])
         if self._trace is not None:
             self._trace("in", message)
-        future = self._waiters.get(str(message.get("command")))
+        command = message["command"]
+        if command not in _COMMANDS:
+            _LOGGER.debug("Ignoring unknown cloud command")
+            return
+        _LOGGER.debug("Received %s", command)
+        future = self._waiters.get(command)
         if future is not None and future.done():
             future = None
         if message["command"] == CMD_GET_STATES or future is None:
