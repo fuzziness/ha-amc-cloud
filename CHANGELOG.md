@@ -5,6 +5,17 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-09
+
+### Changed
+
+- AMC Elettronica brand images (icon from the AMC Plus app, logo from the AMC
+  catalogue), with dark variants.
+- README in Italian first, English in `README.en.md`.
+- Compatibility table based on AMC documentation only.
+- Protocol notes tell apart what is confirmed, what comes from the app code and
+  what third parties report.
+
 ## [0.1.0] - 2026-12-09
 
 ### Added

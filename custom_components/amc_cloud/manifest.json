@@ -1,16 +1,24 @@
 {
   "domain": "amc_cloud",
   "name": "AMC Cloud",
-  "categories": ["security_safety.alarm_systems"],
-  "codeowners": ["@fuzziness"],
+  "categories": [
+    "security_safety.alarm_systems"
+  ],
+  "codeowners": [
+    "@fuzziness"
+  ],
   "config_flow": true,
-  "connectivity": ["cloud"],
+  "connectivity": [
+    "cloud"
+  ],
   "dependencies": [],
   "documentation": "https://github.com/fuzziness/ha-amc-cloud",
   "integration_type": "device",
   "iot_class": "cloud_push",
   "issue_tracker": "https://github.com/fuzziness/ha-amc-cloud/issues",
-  "loggers": ["custom_components.amc_cloud"],
+  "loggers": [
+    "custom_components.amc_cloud"
+  ],
   "requirements": [],
-  "version": "0.1.0"
+  "version": "0.1.1"
 }

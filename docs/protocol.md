@@ -7,11 +7,13 @@ everything here comes from
 - the code of the AMC Plus Android app (versions 2.2.4 and 3.0.4), read to
   understand which messages it sends;
 - traffic recorded with `tools/amc_probe.py` on an X412 central, firmware 3.73;
-- what the authors of [vermut/ha_amc_alarm](https://github.com/vermut/ha_amc_alarm)
-  observed and documented in their code (MIT).
+- reports of another integration for the same cloud,
+  [vermut/ha_amc_alarm](https://github.com/vermut/ha_amc_alarm), used only as
+  hints: nothing from there counts as confirmed.
 
-Status markers: ✅ confirmed on a real central · 🔎 seen in the app or in
-vermut's code, not yet confirmed here · ❓ hypothesis.
+Markers: ✅ confirmed on a real central · 📱 read in the code of the AMC Plus app
+(3.0.4) · ⚠️ reported by third parties, not verified (the client handles it
+defensively) · ❓ hypothesis.
 
 ## Transport
 
@@ -19,8 +21,8 @@ vermut's code, not yet confirmed here · ❓ hypothesis.
 |---|---|
 | Endpoint | `wss://service.amc-cloud.com/ws/client` (the app also knows `service-test.amc-cloud.com`) ✅ |
 | Framing | one JSON object per text frame; requests and replies share the `command` field, there is no request id ✅ |
-| Keep-alive | the app sends a WebSocket **ping frame** every 50 s 🔎; idle sessions are dropped after about a minute ✅ |
-| Session | a login token is valid only on the connection that obtained it: log in again after every reconnection 🔎 |
+| Keep-alive | the app sends a WebSocket **ping frame** every 50 s 📱; idle sessions are dropped after about a minute ✅ |
+| Session | a login token is valid only on the connection that obtained it: log in again after every reconnection ⚠️ |
 
 ## Cloud level (same for every protocol version)
 
@@ -32,9 +34,9 @@ vermut's code, not yet confirmed here · ❓ hypothesis.
 
 The password is sent as typed, with no hashing (app 3.0.4) ✅. Reply: `status`
 is `Logged` on success, with the session token in `user.token` ✅. Other
-statuses: `Wrong password` ✅ (the email exists), `User not found` 🔎 and
-`too many requests` 🔎 (rate limiting: the client waits 10 minutes before trying
-again, as vermut learned the hard way).
+statuses: `Wrong password` ✅ (the email exists); `User not found` ⚠️ and
+`too many requests` ⚠️ (rate limiting: the client waits 10 minutes before trying
+again).
 
 ### `getStates`
 
@@ -57,19 +59,19 @@ Each central carries:
 |---|---|
 | `amcProtoVer` | protocol version; missing means 1 (as in the app) ✅ |
 | `realName` | name given to the central ✅ |
-| `statusID` | `1` working, `0` wrong central credentials, `-1` not available 🔎 |
+| `statusID` | `1` working ✅ 📱; `0` wrong central credentials ⚠️; `-1` not available ⚠️ |
 | `status` | text such as `working X412/3.73`; model and firmware come from here ✅ |
 | `data` | sections, see the protocol version below ✅ |
 
 Errors seen:
 
 - `{"status": "error", "message": "not logged, please login"}`: the cloud forgot
-  the token; log in again on the same connection 🔎.
+  the token; log in again on the same connection ⚠️.
 - `"wrong login …"` in a central's `status` can be **transient** on a central
-  that worked a moment before (vermut #25): the client retries a few times before
-  asking the user to re-authenticate 🔎.
+  that worked a moment before ⚠️: the client retries a few times before asking
+  the user to re-authenticate.
 - Sometimes a reply arrives without its envelope, as just
-  `{"<centralID>": {…}}`: the client treats it as a `getStates` reply 🔎.
+  `{"<centralID>": {…}}`: the client treats it as a `getStates` reply ⚠️.
 
 ### Pushes
 
@@ -80,13 +82,13 @@ exist, and the client handles both:
   reply (`layout: null`) on every change, within a second of the event; while a
   motion detector is active that is one message every 1–5 s. No `applyPatch`
   arrived in 20 minutes of recording.
-- **Patches** 🔎: vermut recorded `applyPatch` messages (centrals with protocol
-  version 2), described below.
+- **Patches** 📱: the app handles `applyPatch` messages, described below; third
+  parties report receiving them ⚠️. Not seen on the X412/3.73.
 
 ### `applyPatch` (push)
 
 The cloud pushes changes as [JSON Patch](https://www.rfc-editor.org/rfc/rfc6902)
-operations on the document `{"centrals": {<centralID>: <central>}}` 🔎:
+operations on the document `{"centrals": {<centralID>: <central>}}` 📱:
 
 ```json
 {"command": "applyPatch", "patch": [
@@ -103,7 +105,7 @@ by one, like the app; if one does not fit, it reloads the whole state.
 ### `checkCentrals` (push)
 
 Sent by the cloud to ask the app to refresh: the client answers with a full
-`getStates` 🔎.
+`getStates` 📱.
 
 ### Other messages
 
@@ -145,21 +147,21 @@ zone there. Both encodings give the same memberships.
 | `redalert` | alarm | alarm | ❓ seen only on alarm notifications so far |
 | `bit_notReady` | not ready to arm (a zone is not at rest) | | ✅ |
 | `progress` | ? (exit delay?) | | ❓ |
-| `bit_exludable` | | can be bypassed | 🔎 |
+| `bit_exludable` | | can be bypassed | ❓ |
 
 A zone that becomes active flags `anomaly` and `bit_notReady` on every group
 and area listed in its `filters` ✅ (recorded: opening a window made the groups
 and areas containing it "not ready", closing it cleared them).
 
 In the app, the icon of an entry follows `bit_on` first, then `bit_armed`,
-`anomaly` and `redalert`, in increasing severity 🔎.
+`anomaly` and `redalert`, in increasing severity 📱.
 
 ### System status entries (section 4)
 
 Names are localised by the central, so the client matches them by index
 (X412/3.73) ✅: 0 GSM signal, 1 battery, 2 mains power, 3 phone line, 4 panel
 tamper, 5 line tamper, 6 peripherals, 7 connections, 8 wireless. GSM and battery
-report a level in `progress` on a 0–15 scale 🔎; a fault is `anomaly` or
+report a level in `progress` on a 0–15 scale ⚠️ (the battery reads 15); a fault is `anomaly` or
 `redalert` ❓.
 
 ### `setStates`
@@ -175,20 +177,19 @@ report a level in `progress` on a 0–15 scale 🔎; a fault is `anomaly` or
 
 `group` is the section (0 groups, 1 areas), `index` the entry; `state` is `1` to
 arm and `null` to disarm ✅ (recorded on an X412 in 2022). `group: -1, index: -1` addresses the
-whole central 🔎. There is no reply: the result arrives as patches.
+whole central 📱. There is no reply: the result arrives as patches.
 
 ## Protocol versions 2 and 3 (not implemented)
 
 What is known so far, for whoever adds them:
 
 - `setStates` also carries `userPIN` (the code of a central user) and `userIdx`
-  (that user's number) 🔎 (app 3.0.4).
-- The central document has a section `index: 6` with `model` and
-  `firmwareVersion`, and a section `index: 7` with the central users and their
-  `exclusionLists` 🔎 (vermut).
-- Centrals reported with version 2: X824V (firmware 4.10 and 4.41), X864V
-  (4.10), X64V (4.20) 🔎. The X824 with firmware 3.73 is version 1 🔎.
-- Since the cloud maintenance of 25 November 2026, replies may omit `realName`
-  🔎 (vermut): the client then names the central after its model.
+  (that user's number) 📱.
+- The app reads the central users and their `exclusionLists` from the section
+  with `index: 7` 📱. A section `index: 6` with `model` and `firmwareVersion` is
+  reported ⚠️.
+- AMC does not document which centrals and firmware use versions 2 and 3.
+- Replies may omit `realName` ⚠️: the client then names the central after its
+  model.
 
 See [CONTRIBUTING.md](../CONTRIBUTING.md#adding-a-protocol-version).

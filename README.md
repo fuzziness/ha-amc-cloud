@@ -1,109 +1,129 @@
-<p align="center"><img src="docs/assets/icon.svg" width="96" alt=""></p>
+<p align="center"><img src="custom_components/amc_cloud/brand/icon.png" width="96" alt=""></p>
 
-# AMC Cloud for Home Assistant
+# AMC Cloud per Home Assistant
 
-[![Add to Home Assistant](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=fuzziness&repository=ha-amc-cloud&category=integration)
+[![Aggiungi a Home Assistant](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=fuzziness&repository=ha-amc-cloud&category=integration)
 
-*[Leggi in italiano](README.it.md)*
+*[Read in English](README.en.md)*
 
-Control AMC Elettronica alarm centrals from Home Assistant through the AMC cloud:
-the same service the **AMC Plus** app uses. Changes are pushed by the cloud, so
-Home Assistant knows about them right away, without polling.
+Gestisci le centrali d'allarme AMC Elettronica da Home Assistant attraverso il
+cloud AMC, lo stesso servizio usato dall'app **AMC Plus**. È il cloud a inviare le
+variazioni, quindi Home Assistant le riceve subito, senza interrogare la centrale
+a intervalli.
 
 > [!IMPORTANT]
-> This is an unofficial project, not affiliated with or endorsed by AMC
-> Elettronica. It relies on an undocumented cloud protocol that may change at any
-> time. Test it before you rely on it for the security of your home.
+> È un progetto non ufficiale, senza alcun legame con AMC Elettronica né
+> approvazione da parte sua; marchi e loghi appartengono ai rispettivi titolari.
+> Si basa su un protocollo cloud non documentato che può cambiare in qualsiasi
+> momento. Provalo bene prima di affidargli la sicurezza della tua casa.
 
-## Supported centrals
+## Centrali compatibili
 
-What matters is the **protocol version** the central reports to the cloud, not
-the model: this integration implements **version 1**. During setup it reads the
-version, and if it is not supported it stops with a clear message, without
-creating anything.
+L'integrazione parla con il cloud AMC come l'app AMC Plus, quindi può gestire
+solo le centrali che AMC collega all'app, tramite modulo IP o GPRS. Tra queste
+conta la **versione di protocollo** che la centrale dichiara al cloud: questa
+integrazione implementa la **versione 1**. AMC non pubblica quali modelli e
+firmware usino ciascuna versione; durante la configurazione la versione viene
+letta e, se non è supportata, la procedura si ferma con un messaggio chiaro
+senza creare nulla.
 
-| Central | Firmware | Protocol | Support |
+| Serie | Modelli | Documentazione AMC | Supporto |
 |---|---|---|---|
-| X412 | 3.73 | 1 | ✅ Tested |
-| X824, X864 (also P and M versions) | 3.x | 1 | 🟡 Should work, not tested: same series and firmware as the X412; the X824 with 3.73 is reported as protocol 1 |
-| X824V, X864V, X64V | 4.x | 2 | ❌ Not yet: protocol 2 needs a central user PIN ([help add it](CONTRIBUTING.md#adding-a-protocol-version)) |
-| X864 | 4.10 | probably 2 | ❌ Probably not yet: same firmware as the V models |
-| K4, K8 | 1.77 | unknown | ❔ Unknown: setup tells you |
-| KV, XV, CX (C24PLUS, C64) | | unknown | ❔ Unknown: setup tells you |
+| X | X412 | gestione remota via app con modulo IP o GPRS [1] | ✅ Provata (firmware 3.73, protocollo 1) |
+| X | X824, X864 | stesso manuale e stessa piattaforma della X412 [1] | 🟡 Plausibilmente funzionante, non provata |
+| K | K4, K8, K8 plus | stesso manuale della serie X, gestione remota via app [1] | 🟡 Plausibilmente funzionante, non provata |
+| X64, XR800 | X64, XR800 | compatibili con l'app AMC Plus [2] | ❔ Da verificare |
+| X V, XR800 V | X824V, X864V, XR800 V | app AMC Plus+ con videoverifica, generazione successiva [3] | ❔ Da verificare: potrebbe usare un'altra versione di protocollo |
+| C GSM/plus | C24 GSM/plus, C64 GSM/plus | il catalogo non prevede la gestione via app [2] | ❌ Probabilmente non collegabile al cloud AMC |
 
-Protocol versions and firmware come from field reports collected by
-[vermut/ha_amc_alarm](https://github.com/vermut/ha_amc_alarm). Did you try your
-central? Please [report it](https://github.com/fuzziness/ha-amc-cloud/issues/new?template=central_report.yml),
-whatever the result.
+Fonti, documenti di AMC Elettronica:
 
-## What you get
+1. [Manuale di installazione Serie X – Serie K](https://ctstecnologie.it/wp-content/uploads/2019/10/Manuale-di-installazione-X412.pdf)
+   (K-X series IT v1.72), tabella delle caratteristiche: «gestione remota IP-GPRS:
+   Software o Apps (Apple – Android)».
+2. [Catalogo 2019](https://ctstecnologie.it/wp-content/uploads/2019/10/Catalogo-AMC.pdf),
+   pagina dell'app AMC PLUS: «Funziona con le centrali d'allarme AMC Serie X, X64,
+   XR800».
+3. [Catalogo antintrusione 2021](https://ctstecnologie.it/wp-content/uploads/2021/11/CTStecnologie_AMC-Catalogo_Antintrusione.pdf):
+   Serie X V e XR800 V con app AMCPlus+ e modulo IP-1 W.
 
-| Entity | What it shows or does |
+Hai provato la tua centrale?
+[Segnalacelo](https://github.com/fuzziness/ha-amc-cloud/issues/new?template=central_report.yml),
+qualunque sia il risultato: è il modo per spostare un modello da 🟡 o ❔ a ✅.
+
+## Cosa ottieni
+
+| Entità | Cosa mostra o fa |
 |---|---|
-| Alarm panel of the central | Arm away, home and night, each mapped to the groups or areas you choose; disarm |
-| Alarm panel per group and area | Arm and disarm each partition on its own |
-| Zone (one device per zone) | Open, alarm, fault, bypassed |
-| Central diagnostics | Mains power, panel and line tamper, phone line, peripherals, connections, wireless, battery and GSM signal |
-| Cloud connection | On while the central is reachable through the cloud; useful for alerts |
+| Pannello d'allarme della centrale | Inserimento fuori casa, in casa e notte, ognuno associato ai gruppi o alle aree che scegli; disinserimento |
+| Pannello per ogni gruppo e area | Inserisce e disinserisce ogni partizione da sola |
+| Zona (un dispositivo per zona) | Aperta o in movimento, allarme, esclusa |
+| Diagnostica della centrale | Alimentazione di rete, manomissione centrale e linea, linea telefonica, periferiche, connessioni, wireless, batteria e segnale GSM |
+| Connessione cloud | Attiva finché la centrale è raggiungibile dal cloud; utile per gli avvisi |
 
-## Installation
+Il sensore principale di ogni zona è di tipo *apertura*: per i rilevatori di
+movimento puoi cambiarlo in *movimento* dalle impostazioni dell'entità
+(«Mostra come»).
 
-Requires Home Assistant 2026.11 or later.
+## Installazione
 
-1. Click the button above, or in Home Assistant open **Settings → Marketplace**,
-   choose **Custom repositories** and add `https://github.com/fuzziness/ha-amc-cloud`
-   as an integration.
-2. Install **AMC Cloud** and restart Home Assistant.
-3. Go to **Settings → Devices & services → Add integration** and search for
-   **AMC Cloud**.
+Serve Home Assistant 2026.11 o successivo.
 
-## Configuration
+1. Premi il pulsante qui sopra, oppure in Home Assistant apri
+   **Impostazioni → Marketplace**, scegli **Repository personalizzati** e
+   aggiungi `https://github.com/fuzziness/ha-amc-cloud` come integrazione.
+2. Installa **AMC Cloud** e riavvia Home Assistant.
+3. Vai in **Impostazioni → Dispositivi e servizi → Aggiungi integrazione** e
+   cerca **AMC Cloud**.
 
-You need the data you entered in the AMC Plus app:
+## Configurazione
 
-1. **AMC cloud account**: email and password.
-2. **Central**: the 32-character central ID, and the username and password of a
-   central user allowed to use the app.
+Ti servono i dati che hai inserito nell'app AMC Plus:
 
-### Options
+1. **Account cloud AMC**: email e password.
+2. **Centrale**: l'ID di 32 caratteri della centrale, e utente e password di un
+   utente della centrale abilitato all'uso dell'app.
 
-| Option | Effect |
+### Opzioni
+
+| Opzione | Effetto |
 |---|---|
-| Code | If set, Home Assistant asks for it before disarming. Leave empty for no code. |
-| Ask the code to arm too | If off, the code is needed only to disarm. |
-| Away / Home / Night arms | Which groups or areas each mode of the central panel arms. By default "away" arms the first group; empty modes are hidden. |
+| Codice | Se impostato, Home Assistant lo chiede prima di disinserire. Lascia vuoto per non usare codici. |
+| Chiedi il codice anche per inserire | Se disattivato, il codice serve solo per disinserire. |
+| Fuori casa / In casa / Notte inserisce | Quali gruppi o aree inserisce ciascuna modalità del pannello della centrale. Di default "fuori casa" inserisce il primo gruppo; le modalità vuote sono nascoste. |
 
-The central panel shows *armed away*, *home* or *night* when all the groups or
-areas of that mode are armed, and *armed custom bypass* when some are armed in
-another combination. Disarming it disarms every armed group and area.
+Il pannello della centrale risulta *inserito fuori casa*, *in casa* o *notte*
+quando sono inseriti tutti i gruppi o le aree di quella modalità, e *inserito
+con esclusioni* quando ne sono inseriti alcuni in un'altra combinazione.
+Disinserirlo disinserisce tutti i gruppi e le aree inseriti.
 
-## How it works
+## Come funziona
 
-The integration keeps one WebSocket connection per central open to the AMC
-cloud, logs in with your account and receives every change as a patch of the
-central's state. Every 10 minutes it reloads the whole state anyway, in case a
-patch got lost. If the connection drops it reconnects with increasing delays;
-if the cloud rejects the credentials it asks you to sign in again.
+L'integrazione tiene aperta verso il cloud AMC una connessione WebSocket per
+centrale, accede con il tuo account e riceve ogni variazione appena avviene.
+Ogni 10 minuti ricarica comunque lo stato completo, per sicurezza. Se la
+connessione cade si ricollega con attese crescenti; se il cloud rifiuta le
+credenziali ti chiede di accedere di nuovo. I dettagli del protocollo sono in
+[docs/protocol.md](docs/protocol.md) (in inglese).
 
-## Troubleshooting and removal
+## Problemi e rimozione
 
-See [docs/troubleshooting.md](docs/troubleshooting.md). To remove the
-integration, delete it from **Settings → Devices & services**, then uninstall it
-from the Marketplace.
+Vedi [docs/troubleshooting.md](docs/troubleshooting.md) (in inglese). Per
+rimuovere l'integrazione eliminala da **Impostazioni → Dispositivi e servizi**,
+poi disinstallala dal Marketplace.
 
-## Contributing
+## Contribuire
 
-Bug reports, compatibility reports and pull requests are welcome; see
-[CONTRIBUTING.md](CONTRIBUTING.md). Adding support for another protocol version
-is described there step by step. How the protocol works is in
-[docs/protocol.md](docs/protocol.md).
+Segnalazioni di problemi, di compatibilità e pull request sono benvenute: vedi
+[CONTRIBUTING.md](CONTRIBUTING.md) (in inglese), dove è spiegato passo per passo
+anche come aggiungere il supporto a un'altra versione di protocollo.
 
-## Credits
+## Ringraziamenti
 
-- [vermut/ha_amc_alarm](https://github.com/vermut/ha_amc_alarm) and its
-  contributors, whose field experience with the AMC cloud (rate limits,
-  transient errors, patch format, compatibility reports) shaped the client.
+[vermut/ha_amc_alarm](https://github.com/vermut/ha_amc_alarm), un'altra
+integrazione per lo stesso cloud: i problemi raccontati dai suoi utenti (limiti
+agli accessi, errori transitori) hanno guidato la robustezza del client.
 
-## License
+## Licenza
 
 [MIT](LICENSE)

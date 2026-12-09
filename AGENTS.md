@@ -30,6 +30,15 @@ Instructions for coding agents working on this repository.
 
 ## Language
 
-Code, comments, docs and commit messages in English. User-facing strings exist
-in `translations/en.json` (mirrored in `strings.json`) and `translations/it.json`:
+`README.md` is in Italian (the primary language for users), `README.en.md` is
+its English version: change both together. Code, comments, the other docs and
+commit messages are in English. User-facing strings exist in
+`translations/en.json` (mirrored in `strings.json`) and `translations/it.json`:
 change all three together.
+
+## Sources
+
+Claims about centrals, firmware and protocol versions need a source: AMC
+documentation, the AMC Plus app code, or a capture from a real central. Reports
+from other projects (e.g. vermut/ha_amc_alarm) are hints only and are marked as
+unverified in docs/protocol.md.

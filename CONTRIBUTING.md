@@ -78,7 +78,7 @@ command needs. To add version N:
 5. **Run the tests**: the contract tests in `tests/client/contract/` pick the new
    version up automatically. Add version-specific tests like `test_v1.py`.
 6. **Document** what you learned in `docs/protocol.md`, and add your central to
-   the table in both READMEs.
+   the table in both READMEs (`README.md` in Italian, `README.en.md`).
 
 If the version needs a user PIN, set `requires_user_pin=True` in its
 capabilities: the options then ask for the central user number, and the panels
