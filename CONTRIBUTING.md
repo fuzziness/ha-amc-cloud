@@ -11,6 +11,9 @@ issue or commit a fixture:
 
 - report the model, firmware and protocol version, not the full diagnostics, or
 - run `python tools/anonymize.py <capture> <output>` and read the output.
+  The tool refuses unknown formats rather than exporting them. It removes
+  capture timestamps, free text and camera data; add verified, non-personal
+  model and firmware information manually when needed for a fixture.
 
 `captures/` and `.env` are git-ignored on purpose; keep live data there.
 

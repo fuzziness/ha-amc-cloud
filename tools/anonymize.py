@@ -39,6 +39,57 @@ REPLACEMENTS = {
     "centralDate": "2026-01-01 00:00:00 +0000",
 }
 SECTION_LABELS = {0: "Group", 1: "Area", 2: "Zone", 3: "Output", 7: "User"}
+COMMANDS = {"loginUser", "getStates", "setStates", "applyPatch", "checkCentrals"}
+FIELDS = set(REPLACEMENTS) | {
+    "Id",
+    "amcProtoVer",
+    "anomaly",
+    "anomalyCount",
+    "armedCount",
+    "bit_armed",
+    "bit_exludable",
+    "bit_notReady",
+    "bit_on",
+    "bit_opened",
+    "bit_showHide",
+    "category",
+    "centralGroup",
+    "centralID",
+    "centralIndex",
+    "centrals",
+    "command",
+    "data",
+    "filters",
+    "generalStates",
+    "group",
+    "index",
+    "ipCameras",
+    "layout",
+    "list",
+    "message",
+    "name",
+    "notifications",
+    "patch",
+    "progress",
+    "realName",
+    "redalert",
+    "redalertCount",
+    "remote",
+    "remoteCount",
+    "sonIDs",
+    "state",
+    "states",
+    "status",
+    "statusID",
+    "unvisited",
+    "user",
+    "userIndex",
+    "userState",
+    "users",
+    "video",
+    "videos",
+    "visited",
+}
 
 
 class Anonymizer:
@@ -64,29 +115,86 @@ class Anonymizer:
                 if label is None:
                     continue
                 for item in section.get("list") or []:
-                    if isinstance(item, dict) and item.get("name"):
+                    if (
+                        isinstance(item, dict)
+                        and item.get("name")
+                        and type(item.get("index")) is int
+                    ):
                         self.names.setdefault(
                             str(item["name"]).strip(), f"{label} {item.get('index')}"
                         )
                 users = section.get("users")
                 if isinstance(users, dict):
                     for key, user in users.items():
-                        if isinstance(user, dict) and user.get("name"):
+                        if (
+                            key.isascii()
+                            and key.isdecimal()
+                            and isinstance(user, dict)
+                            and user.get("name")
+                        ):
                             self.names.setdefault(str(user["name"]).strip(), f"User {key}")
 
-    def text(self, value: str) -> str:
-        # Longest names first, so "Hall" does not break "Hall window".
-        for original in sorted(self.names, key=len, reverse=True):
-            if original and original in value:
-                value = value.replace(original, self.names[original])
-        return value
+    def message(self, value: Any) -> Any:
+        if not isinstance(value, dict):
+            raise ValueError("unrecognized cloud message")
+        if "command" not in value:
+            if not _bare(value):
+                raise ValueError("unrecognized cloud message")
+            value = {"command": "getStates", "layout": None, "status": "ok", "centrals": value}
+        if not isinstance(value["command"], str) or value["command"] not in COMMANDS:
+            raise ValueError("unrecognized cloud command")
+        return self.rewrite(value)
+
+    def patch(self, operation: Any) -> dict[str, Any]:
+        if not isinstance(operation, dict) or operation.get("op") not in (
+            "add",
+            "replace",
+            "remove",
+        ):
+            raise ValueError("unsupported patch operation")
+        path = operation.get("path")
+        parts = path.split("/") if isinstance(path, str) else []
+        if len(parts) < 4 or parts[:2] != ["", "centrals"] or not CENTRAL_ID.fullmatch(parts[2]):
+            raise ValueError("unsupported patch path")
+        for token in parts[3:]:
+            if token not in FIELDS and not re.fullmatch(r"[0-9]+|-", token):
+                raise ValueError("unknown patch field")
+        if any(token in REPLACEMENTS for token in parts[3:-1]):
+            raise ValueError("unsupported nested sensitive field")
+        parts[2] = self.central(parts[2])
+        result = {"op": operation["op"], "path": "/".join(parts)}
+        if operation["op"] != "remove":
+            result["value"] = self.rewrite(operation["value"], parts[-1])
+        return result
 
     def rewrite(self, value: Any, key: str | None = None) -> Any:
         if key in REPLACEMENTS and value is not None:
             return REPLACEMENTS[key]
+        if key == "patch":
+            if not isinstance(value, list):
+                raise ValueError("unsupported patch")
+            return [self.patch(operation) for operation in value]
+        if key == "name":
+            return self.names.get(str(value).strip(), "Entry")
+        if key == "realName":
+            return "Home"
+        if key in ("videos", "ipCameras"):
+            return []
+        if key in ("message", "userState"):
+            return "redacted"
+        if key == "centralID":
+            if not isinstance(value, str) or not CENTRAL_ID.fullmatch(value):
+                raise ValueError("invalid central id")
+            return self.central(value)
         if isinstance(value, dict):
             result: dict[str, Any] = {}
             for item_key, item in value.items():
+                if not (
+                    item_key in FIELDS
+                    or (key == "centrals" and CENTRAL_ID.fullmatch(item_key))
+                    or (key == "users" and re.fullmatch(r"[0-9]+", item_key))
+                ):
+                    raise ValueError("unrecognized cloud field")
                 new_key = (
                     self.central(item_key)
                     if isinstance(item_key, str) and CENTRAL_ID.match(item_key)
@@ -98,19 +206,30 @@ class Anonymizer:
             return result
         if isinstance(value, list):
             return [self.rewrite(item, key) for item in value]
-        if key == "realName" and isinstance(value, str):
-            return "Home"
         if isinstance(value, str):
-            if CENTRAL_ID.match(value):
-                return self.central(value)
-            if key == "path":
-                return re.sub(r"[0-9A-Fa-f]{32}", lambda m: self.central(m.group(0)), value)
-            if key == "name":
-                return self.text(value)
+            if key == "command" and value in COMMANDS:
+                return value
+            if key == "status":
+                if value.startswith("working "):
+                    return "working"
+                return value if value in ("working", "ok", "ko", "error", "Logged") else "redacted"
+            if key == "layout" and value == "list":
+                return value
+            if re.fullmatch(r"-?[0-9]+(?:\.[0-9]+)?", value):
+                return value
+            return "redacted"
         return value
 
 
+def _bare(message: dict[str, Any]) -> bool:
+    return bool(message) and all(
+        CENTRAL_ID.fullmatch(key) and isinstance(value, dict) for key, value in message.items()
+    )
+
+
 def _centrals(message: Any) -> list[dict[str, Any]]:
+    if isinstance(message, dict) and _bare(message):
+        return list(message.values())
     centrals = message.get("centrals") if isinstance(message, dict) else None
     if isinstance(centrals, dict):
         return [c for c in centrals.values() if isinstance(c, dict)]
@@ -128,14 +247,18 @@ def main(argv: list[str]) -> int:
         records = [json.loads(line) for line in raw.splitlines() if line.strip()]
         for record in records:
             anonymizer.learn_names(record.get("data"))
-        output = "".join(
-            json.dumps({**record, "data": anonymizer.rewrite(record.get("data"))}) + "\n"
-            for record in records
-        )
+        lines = []
+        for record in records:
+            if record.get("dir") not in ("in", "out"):
+                raise ValueError("invalid capture direction")
+            lines.append(
+                json.dumps({"dir": record["dir"], "data": anonymizer.message(record["data"])})
+            )
+        output = "".join(line + "\n" for line in lines)
     else:
         message = json.loads(raw)
         anonymizer.learn_names(message)
-        output = json.dumps(anonymizer.rewrite(message), indent=2, ensure_ascii=False) + "\n"
+        output = json.dumps(anonymizer.message(message), indent=2, ensure_ascii=False) + "\n"
     if len(argv) == 3:
         Path(argv[2]).write_text(output, encoding="utf-8")
     else:
@@ -144,4 +267,7 @@ def main(argv: list[str]) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main(sys.argv))
+    try:
+        raise SystemExit(main(sys.argv))
+    except ValueError, KeyError, TypeError, AttributeError:
+        sys.exit("Unsupported or malformed capture; no fixture written.")
