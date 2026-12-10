@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Callable
+from collections.abc import Callable, Generator
+from typing import Any
+from unittest.mock import PropertyMock, patch
 
 from homeassistant.components.alarm_control_panel import (
     DOMAIN as ALARM_DOMAIN,
@@ -19,6 +21,8 @@ from homeassistant.helpers import device_registry as dr
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
+from custom_components.amc_cloud.client import AmcCloudClient, Capabilities, UserAuth
+from custom_components.amc_cloud.const import CONF_CODE_ARM_REQUIRED
 from custom_components.amc_cloud.diagnostics import async_get_config_entry_diagnostics
 
 from ..fake_cloud import CENTRAL_ID, FakeAmcCloud
@@ -115,6 +119,82 @@ async def test_code_is_checked(
         blocking=True,
     )
     await fake_cloud.wait_for("setStates")
+
+
+@pytest.fixture
+def central_checks_pin() -> Generator[None]:
+    """Make the panels believe the central checks a user PIN."""
+    with patch.object(
+        AmcCloudClient,
+        "capabilities",
+        new_callable=PropertyMock,
+        return_value=Capabilities(requires_user_pin=True, whole_central_command=True),
+    ):
+        yield
+
+
+async def _set_options(
+    hass: HomeAssistant, entry: MockConfigEntry, options: dict[str, Any]
+) -> None:
+    hass.config_entries.async_update_entry(entry, options=options)
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+
+
+async def test_stored_pin_is_still_asked_to_disarm(
+    hass: HomeAssistant, central_checks_pin: None, init_integration: MockConfigEntry
+) -> None:
+    await _set_options(hass, init_integration, {CONF_CODE: "1234", CONF_CODE_ARM_REQUIRED: False})
+    state = hass.states.get(GROUP_1_PANEL)
+    assert state is not None
+    assert state.attributes["code_format"] == "number"
+    assert state.attributes["code_arm_required"] is False
+    with (
+        patch.object(AmcCloudClient, "arm", autospec=True) as arm,
+        patch.object(AmcCloudClient, "disarm", autospec=True) as disarm,
+    ):
+        for data in (
+            {ATTR_ENTITY_ID: GROUP_1_PANEL},
+            {ATTR_ENTITY_ID: GROUP_1_PANEL, ATTR_CODE: "0000"},
+        ):
+            with pytest.raises(ServiceValidationError):
+                await hass.services.async_call(
+                    ALARM_DOMAIN, SERVICE_ALARM_DISARM, data, blocking=True
+                )
+        disarm.assert_not_called()
+        await hass.services.async_call(
+            ALARM_DOMAIN,
+            SERVICE_ALARM_DISARM,
+            {ATTR_ENTITY_ID: GROUP_1_PANEL, ATTR_CODE: "1234"},
+            blocking=True,
+        )
+        assert disarm.call_args.args[2] == UserAuth("1234")
+        await hass.services.async_call(
+            ALARM_DOMAIN, SERVICE_ALARM_ARM_AWAY, {ATTR_ENTITY_ID: GROUP_1_PANEL}, blocking=True
+        )
+        assert arm.call_args.args[2] == UserAuth("1234")
+
+
+async def test_central_pin_is_asked_when_not_stored(
+    hass: HomeAssistant, central_checks_pin: None, init_integration: MockConfigEntry
+) -> None:
+    state = hass.states.get(GROUP_1_PANEL)
+    assert state is not None
+    assert state.attributes["code_format"] == "number"
+    assert state.attributes["code_arm_required"] is True
+    with patch.object(AmcCloudClient, "disarm", autospec=True) as disarm:
+        with pytest.raises(ServiceValidationError):
+            await hass.services.async_call(
+                ALARM_DOMAIN, SERVICE_ALARM_DISARM, {ATTR_ENTITY_ID: GROUP_1_PANEL}, blocking=True
+            )
+        disarm.assert_not_called()
+        await hass.services.async_call(
+            ALARM_DOMAIN,
+            SERVICE_ALARM_DISARM,
+            {ATTR_ENTITY_ID: GROUP_1_PANEL, ATTR_CODE: "5678"},
+            blocking=True,
+        )
+        assert disarm.call_args.args[2] == UserAuth("5678")
 
 
 async def test_push_updates_entities(

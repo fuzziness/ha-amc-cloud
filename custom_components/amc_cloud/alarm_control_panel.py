@@ -77,31 +77,34 @@ class AmcPanel(AmcEntity, AlarmControlPanelEntity):
         self._user_index = int(user_index) if user_index is not None else None
         capabilities = coordinator.client.capabilities
         self._central_checks_code = bool(capabilities and capabilities.requires_user_pin)
-        if self._central_checks_code and self._code is None:
+        if self._code is not None:
+            # A stored code is always asked before disarming, even when the
+            # central checks it too: storing it must not make disarming free.
+            self._attr_code_format = CodeFormat.NUMBER if self._code.isdigit() else CodeFormat.TEXT
+            self._attr_code_arm_required = options.get(CONF_CODE_ARM_REQUIRED, True)
+        elif self._central_checks_code:
             # The central needs a PIN and none is stored: ask for it every time.
             self._attr_code_format = CodeFormat.NUMBER
             self._attr_code_arm_required = True
-        elif self._code is not None and not self._central_checks_code:
-            self._attr_code_format = CodeFormat.NUMBER if self._code.isdigit() else CodeFormat.TEXT
-            self._attr_code_arm_required = options.get(CONF_CODE_ARM_REQUIRED, True)
         else:
             self._attr_code_format = None
             self._attr_code_arm_required = False
 
     def _auth(self, code: str | None, *, arming: bool) -> UserAuth | None:
-        """Check the code, or build the PIN the central will check."""
-        if self._central_checks_code:
-            pin = self._code or code
-            if not pin:
+        """Check the code, then build the PIN the central checks, if it needs one."""
+        if self._code is not None:
+            if not (arming and not self._attr_code_arm_required) and code != self._code:
                 raise ServiceValidationError(
-                    translation_domain=DOMAIN, translation_key="code_required"
+                    translation_domain=DOMAIN, translation_key="invalid_code"
                 )
-            return UserAuth(pin, self._user_index)
-        if self._code is None or (arming and not self._attr_code_arm_required):
+            pin: str | None = self._code
+        else:
+            pin = code
+        if not self._central_checks_code:
             return None
-        if code != self._code:
-            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="invalid_code")
-        return None
+        if not pin:
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="code_required")
+        return UserAuth(pin, self._user_index)
 
     async def _send(self, command: Callable[[], Awaitable[None]]) -> None:
         try:
