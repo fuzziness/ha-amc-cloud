@@ -5,6 +5,20 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-10
+
+### Security
+
+- With a central that checks a user PIN, a code stored in the options no
+  longer disarms silently: Home Assistant asks for it before disarming (and
+  before arming, unless that option is off), then sends it to the central.
+  Centrals on protocol version 1 need no PIN and are not affected.
+
+### Changed
+
+- README: a Security section; the icon, the My Home Assistant button and the
+  language link are hidden in the Marketplace, which shows its own.
+
 ## [0.2.0] - 2026-12-09
 
 ### Changed
