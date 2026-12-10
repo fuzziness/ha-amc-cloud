@@ -1,3 +1,4 @@
+<!-- ha-marketplace:exclude-start -->
 <p align="center"><img src="custom_components/amc_cloud/brand/icon.png" width="96" alt=""></p>
 
 # AMC Cloud per Home Assistant
@@ -5,6 +6,7 @@
 [![Aggiungi a Home Assistant](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=fuzziness&repository=ha-amc-cloud&category=integration)
 
 *[Read in English](README.en.md)*
+<!-- ha-marketplace:exclude-end -->
 
 Gestisci le centrali d'allarme AMC Elettronica da Home Assistant attraverso il
 cloud AMC, lo stesso servizio usato dall'app **AMC Plus**. È il cloud a inviare le
@@ -131,6 +133,20 @@ quando sono inseriti tutti i gruppi e le aree che le hai associato, e *inserito
 con esclusioni* quando è inserita un'altra combinazione. Disinserirlo
 disinserisce tutti i gruppi e le aree inseriti. Ogni gruppo e ogni area hanno
 comunque anche un pannello proprio, per inserirli uno alla volta.
+
+## Sicurezza
+
+Con questa integrazione può inserire e disinserire l'allarme chiunque, o
+qualunque cosa, comandi il tuo Home Assistant: utenti, automazioni, token di
+accesso, assistenti vocali.
+
+- Imposta un **codice** nelle opzioni: Home Assistant lo chiede a ogni
+  disinserimento.
+- Non esporre i pannelli d'allarme ad Assist e agli agenti conversazionali se
+  non ti serve davvero.
+- Valuta una notifica a ogni disinserimento.
+- Il codice e le credenziali restano nella configurazione di Home Assistant e
+  nei suoi backup: proteggi entrambi.
 
 ## Come funziona
 

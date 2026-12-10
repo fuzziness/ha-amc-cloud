@@ -1,3 +1,4 @@
+<!-- ha-marketplace:exclude-start -->
 <p align="center"><img src="custom_components/amc_cloud/brand/icon.png" width="96" alt=""></p>
 
 # AMC Cloud for Home Assistant
@@ -5,6 +6,7 @@
 [![Add to Home Assistant](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=fuzziness&repository=ha-amc-cloud&category=integration)
 
 *[Leggi in italiano](README.md)*
+<!-- ha-marketplace:exclude-end -->
 
 Control AMC Elettronica alarm centrals from Home Assistant through the AMC cloud:
 the same service the **AMC Plus** app uses. Changes are pushed by the cloud, so
@@ -126,6 +128,19 @@ The state of the panel follows the same choice: it shows a mode as armed when
 all the groups and areas linked to it are armed, and *armed custom bypass* when
 another combination is armed. Disarming it disarms every armed group and area.
 Each group and area also has a panel of its own, to arm them one at a time.
+
+## Security
+
+With this integration, anyone or anything that controls your Home Assistant can
+arm and disarm the alarm: users, automations, access tokens, voice assistants.
+
+- Set a **code** in the options: Home Assistant asks for it every time you
+  disarm.
+- Do not expose the alarm panels to Assist and conversation agents unless you
+  really need to.
+- Consider a notification on every disarm.
+- The code and the credentials are stored in the Home Assistant configuration
+  and its backups: protect both.
 
 ## How it works
 
