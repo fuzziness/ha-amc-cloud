@@ -1,17 +1,24 @@
 <!-- ha-marketplace:exclude-start -->
-<p align="center"><img src="custom_components/amc_cloud/brand/icon.png" width="96" alt=""></p>
+# <img src="custom_components/amc_cloud/brand/icon.png" width="32" alt=""> AMC Cloud per Home Assistant
+<!-- ha-marketplace:exclude-end -->
 
-# AMC Cloud per Home Assistant
+<p>
+  <a href="docs/images/alarm-panel-it.png"><img src="docs/images/alarm-panel-it.png" width="360" align="top" alt="Allarme casa disattivato e cloud connesso. Lo storico mostra l’inserimento in modalità notte e il successivo disinserimento."></a>
+  <a href="docs/images/zones-it.png"><img src="docs/images/zones-it.png" width="360" align="top" alt="Zone e diagnostica della centrale. Nello storico la porta d’ingresso si apre e si richiude, poi si apre la finestra dello studio."></a>
+</p>
 
-[![Aggiungi a Home Assistant](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=fuzziness&repository=ha-amc-cloud&category=integration)
-
-*[Read in English](README.en.md)*
+<!-- ha-marketplace:exclude-start -->
+[![Aggiungi a Home Assistant](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=fuzziness&repository=ha-amc-cloud&category=integration) · *[Read in English](README.en.md)*
 <!-- ha-marketplace:exclude-end -->
 
 Gestisci le centrali d'allarme AMC Elettronica da Home Assistant attraverso il
 cloud AMC, lo stesso servizio usato dall'app **AMC Plus**. È il cloud a inviare le
 variazioni, quindi Home Assistant le riceve subito, senza interrogare la centrale
 a intervalli.
+
+Nella dashboard di esempio, l’allarme è stato inserito in modalità notte e
+disinserito al mattino. Poco dopo, la porta d’ingresso si è aperta e richiusa,
+poi si è aperta la finestra dello studio. [Come aggiungere lo storico alla dashboard](#storico-degli-eventi).
 
 > **Importante:** è un progetto non ufficiale, senza alcun legame con AMC
 > Elettronica né approvazione da parte sua; marchi e loghi appartengono ai
@@ -133,6 +140,22 @@ quando sono inseriti tutti i gruppi e le aree che le hai associato, e *inserito
 con esclusioni* quando è inserita un'altra combinazione. Disinserirlo
 disinserisce tutti i gruppi e le aree inseriti. Ogni gruppo e ogni area hanno
 comunque anche un pannello proprio, per inserirli uno alla volta.
+
+### Storico degli eventi
+
+Dopo la configurazione, lo storico mostra i cambi di stato del pannello e delle
+zone registrati da **Recorder** in Home Assistant. Per riprodurre le viste
+delle immagini, modifica la dashboard e aggiungi due schede **Attività**.
+
+- In **Attività allarme** seleziona il pannello della centrale. Per vedere
+  l’inserimento in modalità *notte* come nell’esempio, associa prima la modalità
+  ai gruppi o alle aree nelle opzioni di AMC Cloud.
+- In **Attività zone** seleziona i sensori di apertura o movimento delle zone
+  che vuoi seguire. Nell’esempio sono la porta d’ingresso, la finestra dello
+  studio e il corridoio.
+
+Imposta entrambe le schede sulle ultime **24 ore**. Le voci più recenti
+appaiono in alto. [Guida alla scheda Attività](https://www.home-assistant.io/dashboards/logbook/).
 
 ## Sicurezza
 

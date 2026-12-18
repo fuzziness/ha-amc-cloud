@@ -1,16 +1,24 @@
 <!-- ha-marketplace:exclude-start -->
-<p align="center"><img src="custom_components/amc_cloud/brand/icon.png" width="96" alt=""></p>
+# <img src="custom_components/amc_cloud/brand/icon.png" width="32" alt=""> AMC Cloud for Home Assistant
+<!-- ha-marketplace:exclude-end -->
 
-# AMC Cloud for Home Assistant
+<p>
+  <a href="docs/images/alarm-panel-en.png"><img src="docs/images/alarm-panel-en.png" width="360" align="top" alt="House alarm disarmed and cloud connected. The activity shows the alarm armed in night mode and later disarmed."></a>
+  <a href="docs/images/zones-en.png"><img src="docs/images/zones-en.png" width="360" align="top" alt="Zones and panel diagnostics. The activity shows the front door opening and closing, followed by the study window opening."></a>
+</p>
 
-[![Add to Home Assistant](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=fuzziness&repository=ha-amc-cloud&category=integration)
-
-*[Leggi in italiano](README.md)*
+<!-- ha-marketplace:exclude-start -->
+[![Add to Home Assistant](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=fuzziness&repository=ha-amc-cloud&category=integration) · *[Leggi in italiano](README.md)*
 <!-- ha-marketplace:exclude-end -->
 
 Control AMC Elettronica alarm centrals from Home Assistant through the AMC cloud:
 the same service the **AMC Plus** app uses. Changes are pushed by the cloud, so
 Home Assistant knows about them right away, without polling.
+
+In the example dashboard, the house alarm was armed in night mode and
+disarmed in the morning. Shortly afterwards, the front door opened and
+closed, then the study window opened.
+[Add activity to your dashboard](#event-history).
 
 > **Important:** this is an unofficial project, not affiliated with or
 > endorsed by AMC Elettronica; trademarks and logos belong to their owners. It
@@ -128,6 +136,21 @@ The state of the panel follows the same choice: it shows a mode as armed when
 all the groups and areas linked to it are armed, and *armed custom bypass* when
 another combination is armed. Disarming it disarms every armed group and area.
 Each group and area also has a panel of its own, to arm them one at a time.
+
+### Event history
+
+After setup, the activity shows the panel and zone state changes saved by
+Home Assistant’s **Recorder**. To recreate the screenshots, edit your dashboard
+and add two **Activity** cards.
+
+- For **Alarm activity**, select the central’s alarm panel. To see *night* mode
+  in the activity as shown, first map the mode to your groups or areas in the
+  AMC Cloud options.
+- For **Zone activity**, select the opening or motion sensors for the zones
+  you want to follow. The example uses the front door, study window and hallway.
+
+Set both cards to show the last **24 hours**. The newest entries appear first.
+[Activity card documentation](https://www.home-assistant.io/dashboards/logbook/).
 
 ## Security
 
