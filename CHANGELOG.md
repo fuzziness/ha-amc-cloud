@@ -5,6 +5,18 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-18
+
+### Fixed
+
+- The AMC client uses aiohttp's public redirect signal to stop a redirected
+  WebSocket handshake before contacting the destination or sending a login.
+
+### Changed
+
+- Both READMEs show the alarm panel, zones and activity history, with instructions
+  for adding the activity cards to a Home Assistant dashboard.
+
 ## [0.3.0] - 2026-12-10
 
 ### Security
