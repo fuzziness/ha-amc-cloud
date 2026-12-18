@@ -9,9 +9,11 @@ per command is in flight at any time.
 import asyncio
 from collections.abc import Callable, Mapping
 import contextlib
+from contextvars import ContextVar
 import json
 import logging
 import re
+from types import SimpleNamespace
 from typing import Any
 
 import aiohttp
@@ -39,6 +41,26 @@ _COMMANDS = (CMD_LOGIN, CMD_GET_STATES, CMD_SET_STATES, CMD_CHECK_CENTRALS, CMD_
 
 type MessageHandler = Callable[[dict[str, Any]], None]
 type TraceHook = Callable[[str, dict[str, Any]], None]
+
+
+# ws_connect has no per-request redirect option. The session may be shared
+# with other integrations, so apply the trace only during an AMC handshake.
+_AMC_HANDSHAKE = ContextVar("amc_handshake", default=False)
+
+
+async def _reject_redirect(
+    session: aiohttp.ClientSession,
+    context: SimpleNamespace,
+    params: aiohttp.TraceRequestRedirectParams,
+) -> None:
+    if _AMC_HANDSHAKE.get():
+        params.response.close()
+        raise AmcConnectionError("redirected AMC WebSocket handshake rejected")
+
+
+_REDIRECT_TRACE = aiohttp.TraceConfig()
+_REDIRECT_TRACE.on_request_redirect.append(_reject_redirect)
+_REDIRECT_TRACE.freeze()
 
 
 def normalize_message(data: Any) -> dict[str, Any] | None:
@@ -97,12 +119,12 @@ class AmcCloudSession:
     async def open(self) -> None:
         """Connect the WebSocket and start reading."""
         try:
-            self._ws = await self._websession.ws_connect(
-                self._url, heartbeat=self._heartbeat, autoping=True
-            )
-            if self._ws._response.history:
-                await self._ws.close()
-                raise AmcConnectionError("redirected AMC WebSocket handshake rejected")
+            if _REDIRECT_TRACE not in self._websession.trace_configs:
+                self._websession.trace_configs.append(_REDIRECT_TRACE)
+            with _AMC_HANDSHAKE.set(True):
+                self._ws = await self._websession.ws_connect(
+                    self._url, heartbeat=self._heartbeat, autoping=True
+                )
         except (aiohttp.ClientError, TimeoutError, OSError) as err:
             raise AmcConnectionError(
                 f"cannot connect to the AMC cloud: {type(err).__name__}"

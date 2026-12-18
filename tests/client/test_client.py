@@ -7,9 +7,10 @@ from collections.abc import AsyncIterator, Callable
 import contextlib
 import json
 import logging
-from unittest.mock import AsyncMock, Mock
 
 import aiohttp
+from aiohttp import web
+from aiohttp.test_utils import TestServer
 import pytest
 
 from custom_components.amc_cloud.client import (
@@ -93,17 +94,42 @@ async def test_wrong_account(fake_cloud: FakeAmcCloud, websession: aiohttp.Clien
     assert not client.available
 
 
-async def test_redirected_handshake_never_sends_login(
-    amc_client: AmcCloudClient, websession: aiohttp.ClientSession, monkeypatch: pytest.MonkeyPatch
+async def test_redirected_handshake_never_reaches_destination(
+    socket_enabled: None, websession: aiohttp.ClientSession
 ) -> None:
-    socket = AsyncMock()
-    socket._response = Mock(history=(object(),))
-    monkeypatch.setattr(websession, "ws_connect", AsyncMock(return_value=socket))
-    with pytest.raises(AmcConnectionError, match="redirected"):
-        await amc_client.connect()
-    socket.close.assert_awaited_once()
-    socket.send_str.assert_not_awaited()
-    assert not amc_client.available
+    reached = asyncio.Event()
+
+    async def redirect(request: web.Request) -> web.Response:
+        raise web.HTTPFound("/destination")
+
+    async def destination(request: web.Request) -> web.WebSocketResponse:
+        reached.set()
+        ws = web.WebSocketResponse()
+        await ws.prepare(request)
+        await ws.close()
+        return ws
+
+    app = web.Application()
+    app.router.add_get("/redirect", redirect)
+    app.router.add_get("/destination", destination)
+    async with TestServer(app) as server:
+        url = str(server.make_url("/redirect"))
+        client = AmcCloudClient(
+            websession,
+            EMAIL,
+            "secret",
+            CentralCredentials(CENTRAL_ID, CENTRAL_USERNAME, CENTRAL_PASSWORD),
+            url=url,
+            timings=FAST,
+        )
+        with pytest.raises(AmcConnectionError, match="redirected"):
+            await client.connect()
+        assert not reached.is_set()
+        assert not client.available
+
+        # Other WebSocket users of the shared session can still follow redirects.
+        async with websession.ws_connect(url):
+            assert reached.is_set()
 
 
 async def test_rate_limited(fake_cloud: FakeAmcCloud, amc_client: AmcCloudClient) -> None:
