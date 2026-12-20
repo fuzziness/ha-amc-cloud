@@ -48,5 +48,10 @@ combine-as-imports = true
 python_version = "3.14"
 strict = true
 warn_unreachable = true
-files = ["custom_components/amc_cloud"]
+files = ["custom_components/amc_cloud", "tools", "tests"]
+explicit_package_bases = true
 exclude = ["captures/"]
+
+[[tool.mypy.overrides]]
+module = "pytest_homeassistant.*"
+follow_untyped_imports = true

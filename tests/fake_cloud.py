@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Callable
 import copy
 import json
 from pathlib import Path
@@ -20,14 +21,25 @@ CENTRAL_PASSWORD = "central-password"
 TOKEN = "SESSION-TOKEN"
 
 
+async def eventually(condition: Callable[[], bool], limit: float = 3) -> None:
+    """Wait for an observable change in the local client or integration."""
+    async with asyncio.timeout(limit):
+        while not condition():
+            await asyncio.sleep(0.01)
+
+
 def load_fixture(version: int, name: str) -> dict[str, Any]:
     """Load a JSON fixture of a protocol version."""
-    return json.loads((FIXTURES / f"v{version}" / name).read_text(encoding="utf-8"))
+    fixture = json.loads((FIXTURES / f"v{version}" / name).read_text(encoding="utf-8"))
+    assert isinstance(fixture, dict)
+    return fixture
 
 
 def central_document(version: int = 1, name: str = "get_states_full.json") -> dict[str, Any]:
     """Return the raw central document of a getStates fixture."""
-    return copy.deepcopy(load_fixture(version, name)["centrals"][CENTRAL_ID])
+    central = load_fixture(version, name)["centrals"][CENTRAL_ID]
+    assert isinstance(central, dict)
+    return central
 
 
 class FakeAmcCloud:
@@ -68,7 +80,7 @@ class FakeAmcCloud:
 
     async def push(self, message: dict[str, Any]) -> None:
         for ws in list(self.connections):
-            await ws.send_str(json.dumps(message))
+            await ws.send_json(message)
 
     async def push_states(self) -> None:
         """Push the whole state, as the cloud does on every change (X412/3.73)."""
@@ -88,9 +100,7 @@ class FakeAmcCloud:
         return [m for m in self.received if m.get("command") == command]
 
     async def wait_for(self, command: str, count: int = 1, limit: float = 5) -> None:
-        async with asyncio.timeout(limit):
-            while len(self.sent(command)) < count:
-                await asyncio.sleep(0.01)
+        await eventually(lambda: len(self.sent(command)) >= count, limit)
 
     async def _handle(self, request: web.Request) -> web.WebSocketResponse:
         ws = web.WebSocketResponse()

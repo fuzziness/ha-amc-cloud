@@ -1,8 +1,11 @@
 """The AMC Cloud integration: AMC Elettronica alarm centrals via the AMC cloud."""
 
+from collections.abc import Mapping
+from dataclasses import dataclass
 import logging
 import time
 
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_EMAIL, CONF_PASSWORD, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryError, ConfigEntryNotReady
@@ -17,6 +20,8 @@ from .client import (
     AmcError,
     AmcRateLimitedError,
     CentralCredentials,
+    CentralSnapshot,
+    PartitionKind,
     Timings,
     UnsupportedProtocolError,
 )
@@ -26,9 +31,8 @@ from .const import (
     CONF_CENTRAL_USERNAME,
     CONF_DISCONNECT_GRACE,
     DOMAIN,
+    MANUFACTURER,
 )
-from .coordinator import AmcConfigEntry, AmcCoordinator
-from .entity import central_device_info
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -43,11 +47,47 @@ PLATFORMS: list[Platform] = [
 LOGIN_COOLDOWN: HassKey[dict[str, float]] = HassKey(f"{DOMAIN}_login_cooldown")
 
 
+@dataclass(frozen=True)
+class AmcRuntimeData:
+    """Resources shared by the entities of a loaded entry."""
+
+    client: AmcCloudClient
+    central_device_id: str
+
+    @property
+    def snapshot(self) -> CentralSnapshot:
+        """Setup loads the first snapshot before creating any entities."""
+        snapshot = self.client.snapshot
+        assert snapshot is not None
+        return snapshot
+
+    @property
+    def default_away(self) -> list[str]:
+        """Use the first group when no away partitions were configured."""
+        for partition in self.snapshot.partitions:
+            if partition.ref.kind is PartitionKind.GROUP:
+                return [partition.key]
+        return []
+
+
+type AmcConfigEntry = ConfigEntry[AmcRuntimeData]
+
+
+def central_device_info(snapshot: CentralSnapshot) -> dr.DeviceInfo:
+    """Describe the central as a device."""
+    return dr.DeviceInfo(
+        identifiers={(DOMAIN, snapshot.central_id)},
+        name=snapshot.name,
+        manufacturer=MANUFACTURER,
+        model=snapshot.model,
+        sw_version=snapshot.firmware,
+    )
+
+
 def create_client(
-    hass: HomeAssistant, data: dict[str, str], *, disconnect_grace: float | None = None
+    hass: HomeAssistant, data: Mapping[str, str], *, timings: Timings | None = None
 ) -> AmcCloudClient:
     """Build a client from config entry data."""
-    timings = Timings(disconnect_grace=disconnect_grace) if disconnect_grace is not None else None
     return AmcCloudClient(
         async_get_clientsession(hass),
         data[CONF_EMAIL],
@@ -72,11 +112,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: AmcConfigEntry) -> None:
             retry_after=remaining,
         )
 
-    client = create_client(
-        hass, dict(entry.data), disconnect_grace=entry.options.get(CONF_DISCONNECT_GRACE)
-    )
+    grace = entry.options.get(CONF_DISCONNECT_GRACE, Timings().disconnect_grace)
+    client = create_client(hass, entry.data, timings=Timings(disconnect_grace=grace))
     try:
-        await client.connect()
+        snapshot = await client.connect()
     except (AmcAuthError, AmcCentralAuthError) as err:
         raise ConfigEntryAuthFailed(
             translation_domain=DOMAIN, translation_key="invalid_auth"
@@ -102,26 +141,21 @@ async def async_setup_entry(hass: HomeAssistant, entry: AmcConfigEntry) -> None:
         ) from err
 
     entry.async_on_unload(client.close)
-    assert client.snapshot is not None
     # Register the central first: zones are child devices and need its id.
     central = dr.async_get(hass).async_get_or_create_from_info(
-        config_entry_id=entry.entry_id, device_info=central_device_info(client.snapshot)
+        config_entry_id=entry.entry_id, device_info=central_device_info(snapshot)
     )
-    coordinator = AmcCoordinator(hass, entry, client, central.id)
-    entry.async_on_unload(client.add_listener(coordinator.async_client_changed))
-    entry.runtime_data = coordinator
+    entry.runtime_data = AmcRuntimeData(client, central.id)
     entry.async_create_background_task(
-        hass, _async_keep_connected(hass, entry, client), f"{DOMAIN} {entry.entry_id}"
+        hass, _async_keep_connected(hass, entry), f"{DOMAIN} {entry.entry_id}"
     )
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
 
-async def _async_keep_connected(
-    hass: HomeAssistant, entry: AmcConfigEntry, client: AmcCloudClient
-) -> None:
+async def _async_keep_connected(hass: HomeAssistant, entry: AmcConfigEntry) -> None:
     """Run the client until unload; ask the user only when they must act."""
     try:
-        await client.run()
+        await entry.runtime_data.client.run()
     except AmcAuthError, AmcCentralAuthError:
         _LOGGER.warning("The AMC cloud rejected the credentials")
         entry.async_start_reauth(hass)

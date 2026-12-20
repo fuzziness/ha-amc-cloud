@@ -13,8 +13,8 @@ from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
+from . import AmcConfigEntry, AmcRuntimeData
 from .client import SystemItemKind, Zone
-from .coordinator import AmcConfigEntry, AmcCoordinator
 from .entity import AmcEntity, zone_device_info
 
 PARALLEL_UPDATES = 0
@@ -105,16 +105,16 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Create the binary sensors of a central."""
-    coordinator = entry.runtime_data
-    snapshot = coordinator.data
-    entities: list[BinarySensorEntity] = [AmcCloudConnection(coordinator)]
+    runtime = entry.runtime_data
+    snapshot = runtime.snapshot
+    entities: list[BinarySensorEntity] = [AmcCloudConnection(runtime)]
     entities.extend(
-        AmcZoneBinarySensor(coordinator, zone, description)
+        AmcZoneBinarySensor(runtime, zone, description)
         for zone in snapshot.zones
         for description in ZONE_DESCRIPTIONS
     )
     entities.extend(
-        AmcSystemBinarySensor(coordinator, item.index, SYSTEM_DESCRIPTIONS[item.kind])
+        AmcSystemBinarySensor(runtime, item.index, SYSTEM_DESCRIPTIONS[item.kind])
         for item in snapshot.system
         if item.kind in SYSTEM_DESCRIPTIONS
     )
@@ -127,25 +127,25 @@ class AmcZoneBinarySensor(AmcEntity, BinarySensorEntity):
     entity_description: AmcZoneDescription
 
     def __init__(
-        self, coordinator: AmcCoordinator, zone: Zone, description: AmcZoneDescription
+        self, runtime: AmcRuntimeData, zone: Zone, description: AmcZoneDescription
     ) -> None:
         """Bind the sensor to a zone."""
-        super().__init__(coordinator, f"zone_{zone.index}_{description.key}")
+        super().__init__(runtime, f"zone_{zone.index}_{description.key}")
         self.entity_description = description
         self._index = zone.index
-        self._attr_device_info = zone_device_info(coordinator, zone)
+        self._attr_device_info = zone_device_info(runtime, zone)
 
     @property
     @override
     def available(self) -> bool:
         """Return False if the zone disappeared from the central."""
-        return super().available and self.coordinator.data.zone(self._index) is not None
+        return super().available and self._runtime.snapshot.zone(self._index) is not None
 
     @property
     @override
     def is_on(self) -> bool | None:
         """Return the flag."""
-        zone = self.coordinator.data.zone(self._index)
+        zone = self._runtime.snapshot.zone(self._index)
         return self.entity_description.value_fn(zone) if zone else None
 
 
@@ -154,12 +154,12 @@ class AmcSystemBinarySensor(AmcEntity, BinarySensorEntity):
 
     def __init__(
         self,
-        coordinator: AmcCoordinator,
+        runtime: AmcRuntimeData,
         index: int,
         description: BinarySensorEntityDescription,
     ) -> None:
         """Bind the sensor to a system status entry."""
-        super().__init__(coordinator, f"system_{description.key}")
+        super().__init__(runtime, f"system_{description.key}")
         self.entity_description = description
         self._index = index
 
@@ -167,7 +167,7 @@ class AmcSystemBinarySensor(AmcEntity, BinarySensorEntity):
     @override
     def is_on(self) -> bool | None:
         """Return True when the entry reports a fault."""
-        item = self.coordinator.data.system_item(self._index)
+        item = self._runtime.snapshot.system_item(self._index)
         return item.fault if item else None
 
 
@@ -178,9 +178,9 @@ class AmcCloudConnection(AmcEntity, BinarySensorEntity):
     _attr_device_class = BinarySensorDeviceClass.CONNECTIVITY
     _attr_entity_category = EntityCategory.DIAGNOSTIC
 
-    def __init__(self, coordinator: AmcCoordinator) -> None:
+    def __init__(self, runtime: AmcRuntimeData) -> None:
         """Attach to the central."""
-        super().__init__(coordinator, "cloud_connection")
+        super().__init__(runtime, "cloud_connection")
 
     @property
     @override
@@ -192,4 +192,4 @@ class AmcCloudConnection(AmcEntity, BinarySensorEntity):
     @override
     def is_on(self) -> bool:
         """Return True while connected."""
-        return self.coordinator.client.connected
+        return self._runtime.client.connected

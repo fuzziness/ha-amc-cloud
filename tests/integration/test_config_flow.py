@@ -109,6 +109,7 @@ async def test_unsupported_protocol_aborts(hass: HomeAssistant, fake_cloud: Fake
     result = await hass.config_entries.flow.async_configure(flow_id, CENTRAL)
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "unsupported_protocol"
+    assert result["description_placeholders"] is not None
     assert result["description_placeholders"]["version"] == "3"
 
 
@@ -158,8 +159,10 @@ async def test_reconfigure(hass: HomeAssistant, init_integration: MockConfigEntr
 
 
 async def test_options(hass: HomeAssistant, init_integration: MockConfigEntry) -> None:
+    old_client = init_integration.runtime_data.client
     result = await hass.config_entries.options.async_init(init_integration.entry_id)
     assert result["step_id"] == "init"
+    assert result["data_schema"] is not None
     assert result["data_schema"]({})[CONF_DISCONNECT_GRACE] == 12
     options = {
         CONF_CODE: "1234",
@@ -171,6 +174,8 @@ async def test_options(hass: HomeAssistant, init_integration: MockConfigEntry) -
     result = await hass.config_entries.options.async_configure(result["flow_id"], options)
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
+    assert init_integration.runtime_data.client is not old_client
+    assert not old_client._listeners
     assert init_integration.options[CONF_CODE] == "1234"
     assert init_integration.options[CONF_DISCONNECT_GRACE] == 5
     state = hass.states.get("alarm_control_panel.home")

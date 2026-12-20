@@ -48,6 +48,34 @@ def test_unknown_format_never_overwrites_output(tmp_path: Path, message: object)
     assert output.read_text() == "existing"
 
 
+@pytest.mark.parametrize(
+    ("path", "reason"),
+    [
+        ("/centrals/invalid/name", "invalid central id"),
+        (f"/centrals/{FAKE_CENTRAL}/unknown", "unknown patch field"),
+        (f"/centrals/{FAKE_CENTRAL}/password/index", "nested sensitive field"),
+    ],
+)
+def test_unsafe_patch_paths_are_rejected(path: str, reason: str) -> None:
+    with pytest.raises(ValueError, match=reason):
+        Anonymizer().patch({"op": "remove", "path": path})
+
+
+def test_private_text_and_media_are_discarded() -> None:
+    data = {
+        "status": "working private-marker",
+        "realName": "private-marker",
+        "message": "private-marker",
+        "user": {"name": "private-marker", "surname": "private-marker"},
+        "ipCameras": [{"url": "private-marker"}],
+        "videos": ["private-marker"],
+    }
+    result = Anonymizer().message({"A" * 32: data})["centrals"][FAKE_CENTRAL]
+    assert "private-marker" not in json.dumps(result)
+    assert result["status"] == "working"
+    assert result["ipCameras"] == result["videos"] == []
+
+
 def test_user_codes_are_replaced_everywhere() -> None:
     central = "A" * 32
     user = {"name": "private-user", "index": 3, "exclusionLists": {"2": [True, [5]]}}

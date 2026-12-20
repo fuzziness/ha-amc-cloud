@@ -12,6 +12,7 @@ committing it.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 import json
 from pathlib import Path
 import re
@@ -105,6 +106,8 @@ class Anonymizer:
         self.pins: dict[str, str] = {}
 
     def central(self, value: str) -> str:
+        if not isinstance(value, str) or not CENTRAL_ID.fullmatch(value):
+            raise ValueError("invalid central id")
         if value not in self.centrals:
             n = len(self.centrals)
             self.centrals[value] = FAKE_CENTRAL if n == 0 else f"{n:032X}"
@@ -125,30 +128,21 @@ class Anonymizer:
             for section in central.get("data") or []:
                 if not isinstance(section, dict):
                     continue
-                label = SECTION_LABELS.get(section.get("index"))
-                if label is None:
+                index = section.get("index")
+                if not isinstance(index, int) or index not in SECTION_LABELS:
                     continue
-                for item in section.get("list") or []:
-                    if (
-                        isinstance(item, dict)
-                        and item.get("name")
-                        and type(item.get("index")) is int
-                    ):
-                        self.names.setdefault(
-                            str(item["name"]).strip(), f"{label} {item.get('index')}"
-                        )
+                self._learn_entries(section.get("list") or [], SECTION_LABELS[index])
                 users = section.get("users")
                 if isinstance(users, dict):
-                    # Keys are user codes: name users by their index instead.
-                    for user in users.values():
-                        if (
-                            isinstance(user, dict)
-                            and user.get("name")
-                            and type(user.get("index")) is int
-                        ):
-                            self.names.setdefault(
-                                str(user["name"]).strip(), f"User {user['index']}"
-                            )
+                    # User keys are codes. Only the entry index is safe for a label.
+                    self._learn_entries(users.values(), "User")
+
+    def _learn_entries(self, entries: Iterable[Any], label: str) -> None:
+        for entry in entries:
+            if not isinstance(entry, dict) or type(entry.get("index")) is not int:
+                continue
+            if name := entry.get("name"):
+                self.names.setdefault(str(name).strip(), f"{label} {entry['index']}")
 
     def message(self, value: Any) -> Any:
         if not isinstance(value, dict):
@@ -170,7 +164,7 @@ class Anonymizer:
             raise ValueError("unsupported patch operation")
         path = operation.get("path")
         parts = path.split("/") if isinstance(path, str) else []
-        if len(parts) < 4 or parts[:2] != ["", "centrals"] or not CENTRAL_ID.fullmatch(parts[2]):
+        if len(parts) < 4 or parts[:2] != ["", "centrals"]:
             raise ValueError("unsupported patch path")
         for token in parts[3:]:
             if token not in FIELDS and not re.fullmatch(r"[0-9]+|-", token):
@@ -187,58 +181,68 @@ class Anonymizer:
         return result
 
     def rewrite(self, value: Any, key: str | None = None) -> Any:
+        """Redact fields before descending, regardless of the incoming value type."""
         if key in REPLACEMENTS and value is not None:
             return REPLACEMENTS[key]
         if key in PIN_FIELDS and value is not None:
             return self.pin(value)
-        if key == "patch":
-            if not isinstance(value, list):
-                raise ValueError("unsupported patch")
-            return [self.patch(operation) for operation in value]
-        if key == "name":
-            return self.names.get(str(value).strip(), "Entry")
-        if key == "realName":
-            return "Home"
-        if key in ("videos", "ipCameras"):
-            return []
-        if key in ("message", "userState"):
-            return "redacted"
-        if key == "centralID":
-            if not isinstance(value, str) or not CENTRAL_ID.fullmatch(value):
-                raise ValueError("invalid central id")
-            return self.central(value)
+        match key:
+            case "name":
+                return self.names.get(str(value).strip(), "Entry")
+            case "realName":
+                return "Home"
+            case "videos" | "ipCameras":
+                return []
+            case "message" | "userState":
+                return "redacted"
+            case "centralID":
+                return self.central(value)
+            case "patch":
+                if not isinstance(value, list):
+                    raise ValueError("unsupported patch")
+                return [self.patch(operation) for operation in value]
+        return self._rewrite_value(value, key)
+
+    def _rewrite_value(self, value: Any, key: str | None) -> Any:
         if isinstance(value, dict):
-            result: dict[str, Any] = {}
-            for item_key, item in value.items():
-                if key == "users" and re.fullmatch(r"[0-9]+", item_key):
-                    new_key = self.pin(item_key)
-                elif key == "centrals" and CENTRAL_ID.fullmatch(item_key):
-                    new_key = self.central(item_key)
-                elif item_key in FIELDS or (
-                    key == "exclusionLists" and re.fullmatch(r"[0-9]+", item_key)
-                ):
-                    new_key = item_key
-                else:
-                    raise ValueError("unrecognized cloud field")
-                result[new_key] = self.rewrite(item, item_key)
-            if key == "user" and "name" in result:
-                result["name"] = "Jane"
-            return result
+            return self._rewrite_object(value, key)
         if isinstance(value, list):
             return [self.rewrite(item, key) for item in value]
         if isinstance(value, str):
-            if key == "command" and value in COMMANDS:
-                return value
-            if key == "status":
-                if value.startswith("working "):
-                    return "working"
-                return value if value in ("working", "ok", "ko", "error", "Logged") else "redacted"
-            if key == "layout" and value == "list":
-                return value
-            if re.fullmatch(r"-?[0-9]+(?:\.[0-9]+)?", value):
-                return value
-            return "redacted"
+            return _rewrite_text(value, key)
         return value
+
+    def _rewrite_object(self, value: dict[str, Any], key: str | None) -> dict[str, Any]:
+        result: dict[str, Any] = {}
+        for item_key, item in value.items():
+            if key == "users" and re.fullmatch(r"[0-9]+", item_key):
+                new_key = self.pin(item_key)
+            elif key == "centrals" and CENTRAL_ID.fullmatch(item_key):
+                new_key = self.central(item_key)
+            elif item_key in FIELDS or (
+                key == "exclusionLists" and re.fullmatch(r"[0-9]+", item_key)
+            ):
+                new_key = item_key
+            else:
+                raise ValueError("unrecognized cloud field")
+            result[new_key] = self.rewrite(item, item_key)
+        if key == "user" and "name" in result:
+            result["name"] = "Jane"
+        return result
+
+
+def _rewrite_text(value: str, key: str | None) -> str:
+    if key == "command" and value in COMMANDS:
+        return value
+    if key == "status":
+        if value.startswith("working "):
+            return "working"
+        return value if value in ("working", "ok", "ko", "error", "Logged") else "redacted"
+    if key == "layout" and value == "list":
+        return value
+    if re.fullmatch(r"-?[0-9]+(?:\.[0-9]+)?", value):
+        return value
+    return "redacted"
 
 
 def _bare(message: dict[str, Any]) -> bool:

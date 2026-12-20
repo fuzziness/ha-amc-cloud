@@ -13,6 +13,7 @@ from custom_components.amc_cloud.client import (
     AmcProtocolError,
     PartitionKind,
     PartitionRef,
+    Target,
     UnsupportedProtocolError,
     UserAuth,
     supported_versions,
@@ -67,12 +68,12 @@ def test_parse_builds_a_complete_snapshot(version: int) -> None:
     "target",
     [PartitionRef(PartitionKind.GROUP, 1), PartitionRef(PartitionKind.AREA, 0), WHOLE_CENTRAL],
 )
-def test_set_state_fields(version: int, arm: bool, target: object) -> None:
+def test_set_state_fields(version: int, arm: bool, target: Target) -> None:
     protocol = get_protocol(version)
     auth = UserAuth("1234", 0) if protocol.capabilities.requires_user_pin else None
     if target is WHOLE_CENTRAL and not protocol.capabilities.whole_central_command:
         pytest.skip("whole-central commands not supported")
-    fields = protocol.set_state_fields(target, arm=arm, auth=auth)  # type: ignore[arg-type]
+    fields = protocol.set_state_fields(target, arm=arm, auth=auth)
     assert {"group", "index", "state"} <= fields.keys()
     assert "command" not in fields
     assert "token" not in fields

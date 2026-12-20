@@ -22,18 +22,20 @@ def _unescape(token: str) -> str:
     return token.replace("~1", "/").replace("~0", "~")
 
 
-def _position_by_index(items: Any, wanted: str) -> int:
-    if not isinstance(items, list):
-        raise PatchError("expected a list")
+def _position_by_index(items: list[Any], wanted: str) -> int:
     for position, item in enumerate(items):
         if isinstance(item, Mapping) and str(item.get("index")) == wanted:
             return position
     raise PatchError(f"no entry with index {wanted}")
 
 
-def _resolve(document: Any, tokens: list[str], op: str) -> list[str]:
-    """Translate AMC ``data``/``list`` indexes into array positions."""
-    resolved: list[str] = []
+def _resolve(document: Any, path: str, op: str) -> tuple[Any, str]:
+    """Find the parent and final key, translating AMC indexes along the way."""
+    if not path.startswith("/"):
+        raise PatchError("path must start with /")
+    if path == "/":
+        raise PatchError("cannot patch the document root")
+    tokens = [_unescape(token) for token in path[1:].split("/")]
     node = document
     for depth, token in enumerate(tokens):
         previous = tokens[depth - 1] if depth else None
@@ -46,24 +48,43 @@ def _resolve(document: Any, tokens: list[str], op: str) -> list[str]:
             and not head_insert
         ):
             token = str(_position_by_index(node, token))
-        resolved.append(token)
-        if is_last:
-            break
-        node = _child(node, token)
-    return resolved
+        if not is_last:
+            node = _child(node, token)
+    return node, token
+
+
+def _position(token: str, limit: int) -> int:
+    """Reject negative indexes and insertions that Python would silently clamp."""
+    try:
+        position = int(token)
+    except ValueError as err:
+        raise PatchError(f"bad array position {token}") from err
+    if str(position) != token or not 0 <= position <= limit:
+        raise PatchError(f"invalid array position {token}")
+    return position
 
 
 def _child(node: Any, token: str) -> Any:
     if isinstance(node, list):
-        try:
-            return node[int(token)]
-        except (ValueError, IndexError) as err:
-            raise PatchError(f"bad array position {token}") from err
+        return node[_position(token, len(node) - 1)]
     if isinstance(node, MutableMapping):
         if token not in node:
             raise PatchError(f"missing member {token}")
         return node[token]
     raise PatchError(f"cannot descend into {type(node).__name__}")
+
+
+def _patch_list(items: list[Any], key: str, op: str, value: Any) -> None:
+    if op == "add" and key == "-":
+        items.append(value)
+        return
+    position = _position(key, len(items) if op == "add" else len(items) - 1)
+    if op == "add":
+        items.insert(position, value)
+    elif op == "replace":
+        items[position] = value
+    else:
+        del items[position]
 
 
 def apply_operation(document: MutableMapping[str, Any], operation: Mapping[str, Any]) -> None:
@@ -72,47 +93,17 @@ def apply_operation(document: MutableMapping[str, Any], operation: Mapping[str, 
     path = operation.get("path")
     if op not in ("add", "replace", "remove") or not isinstance(path, str):
         raise PatchError(f"unsupported operation {op!r}")
-    if not path.startswith("/"):
-        raise PatchError("path must start with /")
-    tokens = [_unescape(token) for token in path.split("/")[1:]]
-    if not tokens or tokens == [""]:
-        raise PatchError("cannot patch the document root")
-    tokens = _resolve(document, tokens, op)
-    parent: Any = document
-    for token in tokens[:-1]:
-        parent = _child(parent, token)
-    last = tokens[-1]
-
+    parent, last = _resolve(document, path, op)
     if isinstance(parent, list):
-        if op == "add" and last == "-":
-            parent.append(operation.get("value"))
-            return
-        try:
-            position = int(last)
-        except ValueError as err:
-            raise PatchError(f"bad array position {last}") from err
-        if op == "add":
-            if not 0 <= position <= len(parent):
-                raise PatchError(f"array position {position} out of range")
-            parent.insert(position, operation.get("value"))
-        elif not 0 <= position < len(parent):
-            raise PatchError(f"array position {position} out of range")
-        elif op == "replace":
-            parent[position] = operation.get("value")
-        else:
-            del parent[position]
-        return
-
-    if not isinstance(parent, MutableMapping):
+        _patch_list(parent, last, op, operation.get("value"))
+    elif not isinstance(parent, MutableMapping):
         raise PatchError(f"cannot patch inside {type(parent).__name__}")
-    if op == "add":
-        parent[last] = operation.get("value")
-    elif last not in parent:
+    elif op != "add" and last not in parent:
         raise PatchError(f"missing member {last}")
-    elif op == "replace":
-        parent[last] = operation.get("value")
-    else:
+    elif op == "remove":
         del parent[last]
+    else:
+        parent[last] = operation.get("value")
 
 
 def apply_patch(document: MutableMapping[str, Any], operations: Iterable[Any]) -> list[PatchError]:

@@ -20,7 +20,9 @@ def document() -> dict[str, Any]:
 
 
 def zones(document: dict[str, Any]) -> list[dict[str, Any]]:
-    return document["centrals"][CENTRAL_ID]["data"][2]["list"]
+    items = document["centrals"][CENTRAL_ID]["data"][2]["list"]
+    assert isinstance(items, list)
+    return items
 
 
 def test_list_number_is_the_entry_index_not_the_position(document: dict[str, Any]) -> None:
@@ -56,6 +58,21 @@ def test_replace_member_outside_lists(document: dict[str, Any]) -> None:
 def test_remove_entry(document: dict[str, Any]) -> None:
     apply_operation(document, {"op": "remove", "path": f"{ROOT}/data/2/list/12"})
     assert [zone["index"] for zone in zones(document)][-1] == 11
+
+
+def test_escaped_keys_and_regular_array_positions() -> None:
+    document = {"a/b": {"~key": [1]}}
+    apply_operation(document, {"op": "add", "path": "/a~1b/~0key/-", "value": 2})
+    apply_operation(document, {"op": "replace", "path": "/a~1b/~0key/0", "value": 3})
+    assert document == {"a/b": {"~key": [3, 2]}}
+
+
+@pytest.mark.parametrize("index", ["-1", "+0", "00", "1", "-"])
+def test_invalid_intermediate_position_does_not_mutate_the_document(index: str) -> None:
+    document = {"items": [{"value": 1}]}
+    with pytest.raises(PatchError):
+        apply_operation(document, {"op": "remove", "path": f"/items/{index}/value"})
+    assert document == {"items": [{"value": 1}]}
 
 
 @pytest.mark.parametrize(

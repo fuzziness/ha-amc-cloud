@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator
 import contextlib
+from copy import deepcopy
 from dataclasses import replace
 import json
 import logging
@@ -27,6 +28,7 @@ from custom_components.amc_cloud.client import (
     CentralCredentials,
     PartitionKind,
     PartitionRef,
+    Target,
     Timings,
     UnsupportedProtocolError,
 )
@@ -39,16 +41,11 @@ from ..fake_cloud import (
     EMAIL,
     TOKEN,
     FakeAmcCloud,
+    eventually,
 )
 
 GROUP_1 = PartitionRef(PartitionKind.GROUP, 1)
 ROOT = f"/centrals/{CENTRAL_ID}"
-
-
-async def eventually(condition: Callable[[], bool], limit: float = 3) -> None:
-    async with asyncio.timeout(limit):
-        while not condition():
-            await asyncio.sleep(0.01)
 
 
 @contextlib.asynccontextmanager
@@ -221,11 +218,12 @@ async def test_full_state_push_updates_the_snapshot(
     assert len(fake_cloud.sent("getStates")) == 1  # pushed, not requested
 
 
+@pytest.mark.parametrize("path", ["data/2/list/99", "data/2/list/-1/name"])
 async def test_bad_patch_triggers_a_reload(
-    fake_cloud: FakeAmcCloud, amc_client: AmcCloudClient
+    fake_cloud: FakeAmcCloud, amc_client: AmcCloudClient, path: str
 ) -> None:
     await amc_client.connect()
-    await fake_cloud.push_patch({"op": "replace", "path": f"{ROOT}/data/2/list/99", "value": {}})
+    await fake_cloud.push_patch({"op": "replace", "path": f"{ROOT}/{path}", "value": {}})
     await fake_cloud.wait_for("getStates", count=2)
 
 
@@ -239,6 +237,7 @@ async def test_unconfirmed_state_blocks_commands_until_full_refresh(
     before = await amc_client.connect()
     session = amc_client._session
     assert session is not None
+    message: dict[str, object]
     if failure == "partial_patch":
         message = {
             "command": "applyPatch",
@@ -248,7 +247,7 @@ async def test_unconfirmed_state_blocks_commands_until_full_refresh(
             ],
         }
     else:
-        raw = json.loads(json.dumps(fake_cloud.central))
+        raw = deepcopy(fake_cloud.central)
         if failure == "missing_sections":
             del raw["data"]
         else:
@@ -274,6 +273,7 @@ async def test_refresh_preserves_the_next_frame(
     assert session is not None
     raw = {**fake_cloud.central, "realName": "Reply"}
     reply = {"command": "getStates", "centrals": {CENTRAL_ID: raw}}
+    following: dict[str, object]
     if push == "applyPatch":
         following = {
             "command": push,
@@ -371,11 +371,11 @@ async def test_error_logs_omit_remote_text_and_panel_name(
 async def test_arm_sends_set_states(
     fake_cloud: FakeAmcCloud,
     amc_client: AmcCloudClient,
-    target: object,
+    target: Target,
     fields: dict[str, object],
 ) -> None:
     await amc_client.connect()
-    await amc_client.arm(target)  # type: ignore[arg-type]
+    await amc_client.arm(target)
     await fake_cloud.wait_for("setStates")
     sent = fake_cloud.sent("setStates")[0]
     assert sent == {
@@ -393,20 +393,18 @@ async def test_arm_changes_the_state_of_the_central(
 ) -> None:
     # The fake cloud, like the real one, only acts on boolean states.
     await amc_client.connect()
+
+    def state() -> ArmState:
+        snapshot = amc_client.snapshot
+        assert snapshot is not None
+        partition = snapshot.partition(GROUP_1)
+        assert partition is not None
+        return partition.arm_state
+
     await amc_client.arm(GROUP_1)
-    await eventually(
-        lambda: (
-            amc_client.snapshot is not None
-            and amc_client.snapshot.partition(GROUP_1).arm_state is ArmState.ARMED
-        )  # type: ignore[union-attr]
-    )
+    await eventually(lambda: state() is ArmState.ARMED)
     await amc_client.disarm(GROUP_1)
-    await eventually(
-        lambda: (
-            amc_client.snapshot is not None
-            and amc_client.snapshot.partition(GROUP_1).arm_state is ArmState.DISARMED
-        )  # type: ignore[union-attr]
-    )
+    await eventually(lambda: state() is ArmState.DISARMED)
 
 
 async def test_disarm_sends_false_state(
@@ -468,6 +466,7 @@ async def test_failed_resync_keeps_original_deadline_and_backoff(
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
+    amc_client._timings = replace(FAST, disconnect_grace=0.5, reconnect_min=5, reconnect_max=10)
     before = await amc_client.connect()
     fake_cloud.hold_states = True
     delays: list[float] = []
@@ -480,7 +479,6 @@ async def test_failed_resync_keeps_original_deadline_and_backoff(
 
     monkeypatch.setattr(amc_client, "_sleep", sleep)
     monkeypatch.setattr("random.uniform", lambda low, high: 1.0)
-    amc_client._timings = replace(FAST, disconnect_grace=0.5, reconnect_min=5, reconnect_max=10)
     async with running(amc_client):
         try:
             await fake_cloud.drop()
@@ -502,8 +500,7 @@ async def test_failed_resync_keeps_original_deadline_and_backoff(
             fake_cloud.hold_states = False
         finally:
             retry.set()
-        # The reader publishes the snapshot before connect() resumes and resets backoff.
-        await eventually(lambda: amc_client.connected and amc_client._reconnect_attempts == 0)
+        await eventually(lambda: amc_client.connected)
         assert amc_client.available
         assert amc_client.snapshot is not None
         assert amc_client.snapshot.name == "Resynced"
@@ -596,10 +593,28 @@ async def test_run_respects_rate_limit(
 
 
 async def test_default_backoff(amc_client: AmcCloudClient, monkeypatch: pytest.MonkeyPatch) -> None:
-    amc_client._timings = Timings()
+    amc_client._timings = replace(Timings(), heartbeat=None)
     monkeypatch.setattr("random.uniform", lambda low, high: 1.0)
+    await amc_client.connect()
     assert [amc_client._backoff() for _ in range(8)] == [5, 10, 20, 40, 80, 160, 300, 300]
     assert amc_client._timings.central_auth_retry == 60
+    await amc_client._drop_session()
+    await amc_client.connect()
+    assert amc_client._backoff() == 5
+
+
+async def test_periodic_refresh_updates_state_without_a_push(
+    fake_cloud: FakeAmcCloud, amc_client: AmcCloudClient
+) -> None:
+    amc_client._timings = replace(FAST, resync_interval=0.05)
+    await amc_client.connect()
+    fake_cloud.central["realName"] = "Updated"
+    async with running(amc_client):
+        await eventually(
+            lambda: amc_client.snapshot is not None and amc_client.snapshot.name == "Updated"
+        )
+        assert amc_client.connected
+        assert fake_cloud.logins == 1
 
 
 async def test_run_reports_unavailable_central_and_recovers(

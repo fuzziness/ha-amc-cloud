@@ -16,6 +16,8 @@ All notable changes are listed here. The format follows
 
 - Respect the 10-minute login cooldown when the cloud rate limits a login
   during a state refresh.
+- Reject invalid array positions at every level of a patch and request a
+  full state instead of updating the wrong entry.
 
 ## [0.3.2] - 2026-12-20
 

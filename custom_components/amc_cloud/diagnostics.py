@@ -2,14 +2,14 @@
 
 from homeassistant.core import HomeAssistant
 
-from .coordinator import AmcConfigEntry
+from . import AmcConfigEntry
 
 
 async def async_get_config_entry_diagnostics(
     hass: HomeAssistant, entry: AmcConfigEntry
 ) -> dict[str, object]:
     """Return only model information, availability and entity counts."""
-    snapshot = entry.runtime_data.data
+    snapshot = entry.runtime_data.snapshot
     return {
         "available": entry.runtime_data.client.available,
         "connected": entry.runtime_data.client.connected,

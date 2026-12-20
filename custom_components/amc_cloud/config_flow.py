@@ -30,8 +30,7 @@ from homeassistant.helpers.selector import (
 )
 import probatio
 
-from . import create_client
-from .alarm_control_panel import default_away
+from . import AmcConfigEntry, create_client
 from .client import (
     AmcAuthError,
     AmcCentralAuthError,
@@ -39,7 +38,6 @@ from .client import (
     AmcCentralUnavailableError,
     AmcError,
     AmcRateLimitedError,
-    CentralSnapshot,
     Timings,
     UnsupportedProtocolError,
     validate_account,
@@ -57,7 +55,6 @@ from .const import (
     CONTRIBUTING_URL,
     DOMAIN,
 )
-from .coordinator import AmcConfigEntry
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -97,9 +94,21 @@ STEP_RECONFIGURE_SCHEMA = probatio.Schema(
 )
 
 
-class _UnsupportedProtocolError(Exception):
-    def __init__(self, version: int) -> None:
-        self.version = version
+def _connection_error(error: AmcError) -> str:
+    """Translate login and central errors for all credential forms."""
+    match error:
+        case AmcAuthError():
+            return "invalid_auth"
+        case AmcCentralAuthError():
+            return "invalid_central_auth"
+        case AmcCentralNotFoundError():
+            return "central_not_found"
+        case AmcCentralUnavailableError():
+            return "central_unavailable"
+        case AmcRateLimitedError():
+            return "rate_limited"
+        case _:
+            return "cannot_connect"
 
 
 class AmcCloudConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -128,12 +137,8 @@ class AmcCloudConfigFlow(ConfigFlow, domain=DOMAIN):
                     user_input[CONF_EMAIL],
                     user_input[CONF_PASSWORD],
                 )
-            except AmcAuthError:
-                errors["base"] = "invalid_auth"
-            except AmcRateLimitedError:
-                errors["base"] = "rate_limited"
-            except AmcError:
-                errors["base"] = "cannot_connect"
+            except AmcError as err:
+                errors["base"] = _connection_error(err)
             except Exception:
                 _LOGGER.exception("Unexpected error while logging in")
                 errors["base"] = "unknown"
@@ -159,12 +164,8 @@ class AmcCloudConfigFlow(ConfigFlow, domain=DOMAIN):
                 await self.async_set_unique_id(central_id)
                 self._abort_if_unique_id_configured()
                 data = {**self._account, **user_input, CONF_CENTRAL_ID: central_id}
-                try:
-                    snapshot = await self._async_connect(data, errors)
-                except _UnsupportedProtocolError as err:
-                    return self._abort_unsupported(err.version)
-                if snapshot is not None:
-                    return self.async_create_entry(title=snapshot.name, data=data)
+                if result := await self._async_validate_and_save(data, errors):
+                    return result
         return self.async_show_form(
             step_id="central",
             data_schema=self.add_suggested_values_to_schema(STEP_CENTRAL_SCHEMA, user_input),
@@ -183,12 +184,8 @@ class AmcCloudConfigFlow(ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
         if user_input is not None:
             data = {**entry.data, **user_input}
-            try:
-                snapshot = await self._async_connect(data, errors)
-            except _UnsupportedProtocolError as err:
-                return self._abort_unsupported(err.version)
-            if snapshot is not None:
-                return self.async_update_reload_and_abort(entry, data=data)
+            if result := await self._async_validate_and_save(data, errors, entry):
+                return result
         return self.async_show_form(
             step_id="reauth_confirm",
             data_schema=STEP_REAUTH_SCHEMA,
@@ -204,12 +201,8 @@ class AmcCloudConfigFlow(ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
         if user_input is not None:
             data = {**entry.data, **user_input}
-            try:
-                snapshot = await self._async_connect(data, errors)
-            except _UnsupportedProtocolError as err:
-                return self._abort_unsupported(err.version)
-            if snapshot is not None:
-                return self.async_update_reload_and_abort(entry, data=data)
+            if result := await self._async_validate_and_save(data, errors, entry):
+                return result
         suggested = {
             CONF_EMAIL: entry.data[CONF_EMAIL],
             CONF_CENTRAL_USERNAME: entry.data[CONF_CENTRAL_USERNAME],
@@ -221,39 +214,31 @@ class AmcCloudConfigFlow(ConfigFlow, domain=DOMAIN):
             errors=errors,
         )
 
-    async def _async_connect(
-        self, data: dict[str, Any], errors: dict[str, str]
-    ) -> CentralSnapshot | None:
-        """Connect once to check everything; fill ``errors`` on failure."""
+    async def _async_validate_and_save(
+        self, data: dict[str, Any], errors: dict[str, str], entry: AmcConfigEntry | None = None
+    ) -> ConfigFlowResult | None:
+        """Finish a new or existing entry, or report errors on the current form."""
         client = create_client(self.hass, data)
+        snapshot = None
         try:
-            return await client.connect()
-        except AmcAuthError:
-            errors["base"] = "invalid_auth"
-        except AmcCentralAuthError:
-            errors["base"] = "invalid_central_auth"
-        except AmcCentralNotFoundError:
-            errors["base"] = "central_not_found"
-        except AmcCentralUnavailableError:
-            errors["base"] = "central_unavailable"
-        except AmcRateLimitedError:
-            errors["base"] = "rate_limited"
+            snapshot = await client.connect()
         except UnsupportedProtocolError as err:
-            raise _UnsupportedProtocolError(err.version) from err
-        except AmcError:
-            errors["base"] = "cannot_connect"
+            return self.async_abort(
+                reason="unsupported_protocol",
+                description_placeholders={"version": str(err.version), "url": CONTRIBUTING_URL},
+            )
+        except AmcError as err:
+            errors["base"] = _connection_error(err)
         except Exception:
             _LOGGER.exception("Unexpected error while connecting to the central")
             errors["base"] = "unknown"
         finally:
             await client.close()
-        return None
-
-    def _abort_unsupported(self, version: int) -> ConfigFlowResult:
-        return self.async_abort(
-            reason="unsupported_protocol",
-            description_placeholders={"version": str(version), "url": CONTRIBUTING_URL},
-        )
+        if snapshot is None:
+            return None
+        if entry is not None:
+            return self.async_update_reload_and_abort(entry, data=data)
+        return self.async_create_entry(title=snapshot.name, data=data)
 
 
 class AmcOptionsFlow(OptionsFlowWithReload):
@@ -266,12 +251,12 @@ class AmcOptionsFlow(OptionsFlowWithReload):
         entry: AmcConfigEntry = self.config_entry
         if entry.state is not ConfigEntryState.LOADED:
             return self.async_abort(reason="not_loaded")
-        coordinator = entry.runtime_data
+        runtime = entry.runtime_data
         partitions = SelectSelector(
             SelectSelectorConfig(
                 options=[
                     SelectOptionDict(value=p.key, label=f"{p.name} ({p.ref.kind})")
-                    for p in coordinator.data.partitions
+                    for p in runtime.snapshot.partitions
                 ],
                 multiple=True,
                 mode=SelectSelectorMode.DROPDOWN,
@@ -280,7 +265,7 @@ class AmcOptionsFlow(OptionsFlowWithReload):
         fields: dict[Any, Any] = {
             probatio.Optional(probatio.Secret(CONF_CODE)): _PASSWORD,
             probatio.Optional(CONF_CODE_ARM_REQUIRED, default=True): BooleanSelector(),
-            probatio.Optional(CONF_AWAY_PARTITIONS, default=default_away(coordinator)): partitions,
+            probatio.Optional(CONF_AWAY_PARTITIONS, default=runtime.default_away): partitions,
             probatio.Optional(CONF_HOME_PARTITIONS, default=[]): partitions,
             probatio.Optional(CONF_NIGHT_PARTITIONS, default=[]): partitions,
             probatio.Optional(
@@ -291,7 +276,7 @@ class AmcOptionsFlow(OptionsFlowWithReload):
                 )
             ),
         }
-        capabilities = coordinator.client.capabilities
+        capabilities = runtime.client.capabilities
         if capabilities is not None and capabilities.requires_user_pin:
             fields[probatio.Optional(CONF_USER_INDEX)] = NumberSelector(
                 NumberSelectorConfig(min=0, max=255, step=1, mode=NumberSelectorMode.BOX)

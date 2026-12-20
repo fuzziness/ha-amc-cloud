@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-import asyncio
-from collections.abc import Callable, Generator
+from collections.abc import Generator
 from typing import Any
 from unittest.mock import PropertyMock, patch
 
@@ -11,6 +10,7 @@ from homeassistant.components.alarm_control_panel import (
     DOMAIN as ALARM_DOMAIN,
     SERVICE_ALARM_ARM_AWAY,
     SERVICE_ALARM_DISARM,
+    AlarmControlPanelEntityFeature as PanelFeature,
     AlarmControlPanelState,
 )
 from homeassistant.config_entries import ConfigEntryState
@@ -22,20 +22,20 @@ import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.amc_cloud.client import AmcCloudClient, Capabilities, UserAuth
-from custom_components.amc_cloud.const import CONF_CODE_ARM_REQUIRED, CONF_DISCONNECT_GRACE
+from custom_components.amc_cloud.const import (
+    CONF_AWAY_PARTITIONS,
+    CONF_CODE_ARM_REQUIRED,
+    CONF_DISCONNECT_GRACE,
+    CONF_HOME_PARTITIONS,
+    CONF_NIGHT_PARTITIONS,
+)
 from custom_components.amc_cloud.diagnostics import async_get_config_entry_diagnostics
 
-from ..fake_cloud import CENTRAL_ID, FakeAmcCloud
+from ..fake_cloud import CENTRAL_ID, FakeAmcCloud, eventually
 
 CENTRAL_PANEL = "alarm_control_panel.home"
 GROUP_1_PANEL = "alarm_control_panel.home_group_group_1"
 ROOT = f"/centrals/{CENTRAL_ID}"
-
-
-async def eventually(condition: Callable[[], bool], limit: float = 3) -> None:
-    async with asyncio.timeout(limit):
-        while not condition():
-            await asyncio.sleep(0.01)
 
 
 def state_of(hass: HomeAssistant, entity_id: str) -> str:
@@ -139,6 +139,28 @@ async def _set_options(
     hass.config_entries.async_update_entry(entry, options=options)
     await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done()
+
+
+async def test_overlapping_modes_keep_priority(
+    hass: HomeAssistant, init_integration: MockConfigEntry, fake_cloud: FakeAmcCloud
+) -> None:
+    await _set_options(
+        hass,
+        init_integration,
+        {
+            CONF_AWAY_PARTITIONS: [],
+            CONF_NIGHT_PARTITIONS: ["group_0"],
+            CONF_HOME_PARTITIONS: ["area_0"],
+        },
+    )
+    panel = hass.states.get(CENTRAL_PANEL)
+    assert panel is not None
+    assert panel.attributes["supported_features"] == PanelFeature.ARM_NIGHT | PanelFeature.ARM_HOME
+    # Both modes match the fixture. Night has priority until group 0 changes.
+    assert panel.state == AlarmControlPanelState.ARMED_NIGHT
+    fake_cloud.central["data"][0]["list"][0]["states"]["bit_on"] = 0
+    await fake_cloud.push_states()
+    await eventually(lambda: state_of(hass, CENTRAL_PANEL) == AlarmControlPanelState.ARMED_HOME)
 
 
 async def test_stored_pin_is_still_asked_to_disarm(
@@ -263,6 +285,24 @@ async def test_setup_retry_when_central_offline(
 
 
 @pytest.mark.usefixtures("cloud_client")
+async def test_reload_respects_login_cooldown(
+    hass: HomeAssistant, fake_cloud: FakeAmcCloud, mock_config_entry: MockConfigEntry
+) -> None:
+    fake_cloud.login_status = "too many requests"
+    mock_config_entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
+    assert mock_config_entry.state is ConfigEntryState.SETUP_RETRY
+    assert fake_cloud.logins == 1
+
+    fake_cloud.login_status = "Logged"
+    await hass.config_entries.async_reload(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
+    assert mock_config_entry.state is ConfigEntryState.SETUP_RETRY
+    assert fake_cloud.logins == 1
+
+
+@pytest.mark.usefixtures("cloud_client")
 async def test_setup_starts_reauth_on_bad_credentials(
     hass: HomeAssistant, fake_cloud: FakeAmcCloud, mock_config_entry: MockConfigEntry
 ) -> None:
@@ -290,7 +330,7 @@ async def test_diagnostics_hide_secrets(
     hass: HomeAssistant, init_integration: MockConfigEntry
 ) -> None:
     diagnostics = await async_get_config_entry_diagnostics(hass, init_integration)
-    snapshot = init_integration.runtime_data.data
+    snapshot = init_integration.runtime_data.snapshot
     assert diagnostics == {
         "available": True,
         "connected": True,

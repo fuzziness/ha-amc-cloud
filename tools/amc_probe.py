@@ -26,25 +26,19 @@ import logging
 import os
 from pathlib import Path
 import sys
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from uuid import uuid4
 
 import aiohttp
 
 ROOT = Path(__file__).resolve().parent.parent
-# Import the client package on its own, without loading the HA integration.
-sys.path.insert(0, str(ROOT / "custom_components" / "amc_cloud"))
 
-from client import (  # noqa: E402
-    WHOLE_CENTRAL,
-    AmcCloudClient,
-    AmcError,
-    CentralCredentials,
-    CentralSnapshot,
-    PartitionRef,
-    Target,
-    UnsupportedProtocolError,
-)
+if TYPE_CHECKING:
+    from custom_components.amc_cloud import client as amc
+else:
+    # Load the standalone client without importing Home Assistant.
+    sys.path.insert(0, str(ROOT / "custom_components" / "amc_cloud"))
+    import client as amc
 
 
 def load_env() -> None:
@@ -65,8 +59,8 @@ def setting(name: str, secret: bool = False) -> str:
     return getpass.getpass(prompt) if secret else input(prompt)
 
 
-def parse_target(value: str) -> Target:
-    return WHOLE_CENTRAL if value == "central" else PartitionRef.from_key(value)
+def parse_target(value: str) -> amc.Target:
+    return amc.WHOLE_CENTRAL if value == "central" else amc.PartitionRef.from_key(value)
 
 
 @contextmanager
@@ -90,7 +84,7 @@ def capture(folder: Path) -> Iterator[Callable[[str, dict[str, Any]], None]]:
         yield record
 
 
-def show(snapshot: CentralSnapshot | None) -> None:
+def show(snapshot: amc.CentralSnapshot | None) -> None:
     if snapshot is None:
         print("(no state yet)")
         return
@@ -107,6 +101,15 @@ def show(snapshot: CentralSnapshot | None) -> None:
         )
     for s in snapshot.system:
         print(f"  sys_{s.index:<4} {s.kind:<13} fault={s.fault} level={s.level}")
+
+
+def dump(snapshot: amc.CentralSnapshot) -> None:
+    data = snapshot.as_dict()
+    del data["name"], data["central_id"]
+    for section in ("partitions", "zones", "system"):
+        for item in data[section]:
+            del item["name"]
+    print(json.dumps(data, indent=2, default=str))
 
 
 async def main() -> int:
@@ -127,7 +130,7 @@ async def main() -> int:
             parser.error("a target is needed: group_N, area_N or central")
 
     load_env()
-    central = CentralCredentials(
+    central = amc.CentralCredentials(
         central_id=setting("AMC_CENTRAL_ID"),
         username=setting("AMC_CENTRAL_USERNAME"),
         password=setting("AMC_CENTRAL_PASSWORD", secret=True),
@@ -135,41 +138,33 @@ async def main() -> int:
     async with AsyncExitStack() as stack:
         websession = await stack.enter_async_context(aiohttp.ClientSession())
         recorder = stack.enter_context(capture(ROOT / "captures")) if args.capture else None
-        client = AmcCloudClient(
+        client = amc.AmcCloudClient(
             websession,
             setting("AMC_EMAIL"),
             setting("AMC_PASSWORD", secret=True),
             central,
             trace=recorder,
         )
+        stack.push_async_callback(client.close)
         try:
             snapshot = await client.connect()
-        except UnsupportedProtocolError as err:
+        except amc.UnsupportedProtocolError as err:
             print(f"{err}. See CONTRIBUTING.md for compatibility reports.")
             return 1
-        except AmcError as err:
+        except amc.AmcError as err:
             print(f"{type(err).__name__}: {err}")
             return 1
         show(snapshot)
         if args.dump:
-            data = snapshot.as_dict()
-            del data["name"], data["central_id"]
-            for section in ("partitions", "zones", "system"):
-                for item in data[section]:
-                    del item["name"]
-            print(json.dumps(data, indent=2, default=str))
+            dump(snapshot)
         if args.action == "snapshot":
-            await client.close()
             return 0
         if args.action in ("arm", "disarm"):
             target = parse_target(args.target)
             await (client.arm(target) if args.action == "arm" else client.disarm(target))
             print(f"{args.action} {args.target} sent; listening for changes (Ctrl-C to stop)")
         client.add_listener(lambda: show(client.snapshot))
-        try:
-            await client.run()
-        finally:
-            await client.close()
+        await client.run()
     return 0
 
 

@@ -26,7 +26,7 @@ python3.14 -m venv .venv
 .venv/bin/pip install -r requirements-dev.txt
 .venv/bin/pytest          # tests: no network, a fake cloud runs on localhost
 .venv/bin/ruff check . && .venv/bin/ruff format --check .
-.venv/bin/mypy            # strict
+.venv/bin/mypy            # strict, including tools and tests
 ```
 
 ## Layout

@@ -7,6 +7,7 @@ per command is in flight at any time.
 """
 
 import asyncio
+from collections import defaultdict
 from collections.abc import Callable, Mapping
 import contextlib
 from contextvars import ContextVar
@@ -89,6 +90,7 @@ class AmcCloudSession:
         websession: aiohttp.ClientSession,
         on_message: MessageHandler,
         *,
+        on_close: Callable[[], None] | None = None,
         url: str = WS_URL,
         heartbeat: float | None = HEARTBEAT_SECONDS,
         response_timeout: float = RESPONSE_TIMEOUT_SECONDS,
@@ -102,13 +104,14 @@ class AmcCloudSession:
         self._websession = websession
         self._trace = trace
         self._on_message = on_message
+        self._on_close = on_close
         self._url = url
         self._heartbeat = heartbeat
         self._response_timeout = response_timeout
         self._ws: aiohttp.ClientWebSocketResponse | None = None
         self._reader: asyncio.Task[None] | None = None
         self._waiters: dict[str, asyncio.Future[dict[str, Any]]] = {}
-        self._locks: dict[str, asyncio.Lock] = {}
+        self._locks: defaultdict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
         self.token: str | None = None
 
     @property
@@ -184,8 +187,7 @@ class AmcCloudSession:
     async def request(self, payload: dict[str, Any]) -> dict[str, Any]:
         """Send a command and wait for the reply with the same command name."""
         command = str(payload["command"])
-        lock = self._locks.setdefault(command, asyncio.Lock())
-        async with lock:
+        async with self._locks[command]:
             future: asyncio.Future[dict[str, Any]] = asyncio.get_running_loop().create_future()
             self._waiters[command] = future
             try:
@@ -226,6 +228,8 @@ class AmcCloudSession:
                 if not future.done():
                     future.set_exception(reason)
             _LOGGER.debug("Connection closed: %s", reason)
+            if self._on_close is not None:
+                self._on_close()
 
     def _handle_text(self, text: str) -> None:
         try:

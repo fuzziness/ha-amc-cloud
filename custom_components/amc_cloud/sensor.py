@@ -12,8 +12,8 @@ from homeassistant.const import PERCENTAGE, EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
+from . import AmcConfigEntry, AmcRuntimeData
 from .client import SystemItemKind
-from .coordinator import AmcConfigEntry, AmcCoordinator
 from .entity import AmcEntity
 
 PARALLEL_UPDATES = 0
@@ -42,10 +42,10 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Create the level sensors of a central."""
-    coordinator = entry.runtime_data
+    runtime = entry.runtime_data
     async_add_entities(
-        AmcLevelSensor(coordinator, item.index, DESCRIPTIONS[item.kind])
-        for item in coordinator.data.system
+        AmcLevelSensor(runtime, item.index, DESCRIPTIONS[item.kind])
+        for item in runtime.snapshot.system
         if item.kind in DESCRIPTIONS
     )
 
@@ -54,10 +54,10 @@ class AmcLevelSensor(AmcEntity, SensorEntity):
     """A level (0-100 %) from the system status of the central."""
 
     def __init__(
-        self, coordinator: AmcCoordinator, index: int, description: SensorEntityDescription
+        self, runtime: AmcRuntimeData, index: int, description: SensorEntityDescription
     ) -> None:
         """Bind the sensor to a system status entry."""
-        super().__init__(coordinator, f"system_{description.key}")
+        super().__init__(runtime, f"system_{description.key}")
         self.entity_description = description
         self._index = index
 
@@ -65,5 +65,5 @@ class AmcLevelSensor(AmcEntity, SensorEntity):
     @override
     def native_value(self) -> int | None:
         """Return the level."""
-        item = self.coordinator.data.system_item(self._index)
+        item = self._runtime.snapshot.system_item(self._index)
         return item.level if item else None

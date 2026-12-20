@@ -11,6 +11,7 @@ from custom_components.amc_cloud.client import (
     PartitionKind,
     PartitionRef,
     SystemItemKind,
+    Target,
 )
 from custom_components.amc_cloud.client.protocols import get_protocol
 
@@ -37,8 +38,12 @@ def test_partitions(snapshot: CentralSnapshot) -> None:
         "area_1",
         "area_2",
     ]
-    assert snapshot.partition(GROUP_0).arm_state is ArmState.ARMED  # bit_on 1
-    assert snapshot.partition(GROUP_1).arm_state is ArmState.DISARMED  # bit_on 0
+    first = snapshot.partition(GROUP_0)
+    second = snapshot.partition(GROUP_1)
+    assert first is not None
+    assert second is not None
+    assert first.arm_state is ArmState.ARMED
+    assert second.arm_state is ArmState.DISARMED
 
 
 def test_zones(snapshot: CentralSnapshot) -> None:
@@ -91,7 +96,9 @@ def test_triggered_when_armed_with_alarm() -> None:
     raw = central_document()
     raw["data"][0]["list"][0]["states"]["redalert"] = 1
     snapshot = get_protocol(1).parse(CENTRAL_ID, raw)
-    assert snapshot.partition(GROUP_0).arm_state is ArmState.TRIGGERED
+    partition = snapshot.partition(GROUP_0)
+    assert partition is not None
+    assert partition.arm_state is ArmState.TRIGGERED
 
 
 def test_hidden_entries_are_skipped() -> None:
@@ -114,8 +121,8 @@ def test_hidden_entries_are_skipped() -> None:
         pytest.param(WHOLE_CENTRAL, True, {"group": -1, "index": -1, "state": True}, id="central"),
     ],
 )
-def test_set_state_fields(target: object, arm: bool, expected: dict[str, object]) -> None:
-    assert get_protocol(1).set_state_fields(target, arm=arm, auth=None) == expected  # type: ignore[arg-type]
+def test_set_state_fields(target: Target, arm: bool, expected: dict[str, object]) -> None:
+    assert get_protocol(1).set_state_fields(target, arm=arm, auth=None) == expected
 
 
 def test_active_zone_is_open_not_faulty() -> None:

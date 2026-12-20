@@ -104,7 +104,6 @@ class AmcCloudClient:
         self._protocol: CentralProtocol | None = None
         self._snapshot: CentralSnapshot | None = None
         self._session: AmcCloudSession | None = None
-        self._connected = False
         self._grace_timer: asyncio.TimerHandle | None = None
         self._listeners: list[Listener] = []
         self._closing = asyncio.Event()
@@ -113,9 +112,8 @@ class AmcCloudClient:
         self._refresh_task: asyncio.Task[None] | None = None
         self._last_login = -math.inf
         self._login_retry_at = -math.inf
-        self._worked = False
         self._central_auth_failures = 0
-        self._reconnect_attempts = 0
+        self._reconnect_delay = self._timings.reconnect_min
 
     # -- State ---------------------------------------------------------------
 
@@ -137,12 +135,12 @@ class AmcCloudClient:
     @property
     def connected(self) -> bool:
         """Return True only with confirmed state on the current session."""
-        return self._connected
+        return self._raw is not None
 
     @property
     def available(self) -> bool:
         """Keep the last snapshot available during a brief transport outage."""
-        return self._connected or self._grace_timer is not None
+        return self.connected or self._grace_timer is not None
 
     def add_listener(self, listener: Listener) -> Callable[[], None]:
         """Call ``listener`` on changes to state, connectivity or availability."""
@@ -166,7 +164,7 @@ class AmcCloudClient:
         if self._session is not None and self._session.closed:
             await self._drop_session()
         if self._session is not None:
-            if not self._connected or self._snapshot is None:
+            if not self.connected or self._snapshot is None:
                 raise AmcConnectionError("no confirmed central state")
             return self._snapshot
         # A re-login during refresh can be throttled on the previous socket.
@@ -175,6 +173,7 @@ class AmcCloudClient:
         session = AmcCloudSession(
             self._websession,
             self._handle_message,
+            on_close=self._wake.set,
             url=self._url,
             heartbeat=self._timings.heartbeat,
             response_timeout=self._timings.response_timeout,
@@ -190,12 +189,11 @@ class AmcCloudClient:
         except BaseException as err:
             self._session = None
             if not isinstance(err, AmcConnectionError):
-                self._set_connected(False, log=False)
+                self._set_unavailable()
             await session.close()
             raise
-        self._worked = True
         self._central_auth_failures = 0
-        self._reconnect_attempts = 0
+        self._reconnect_delay = self._timings.reconnect_min
         assert self._snapshot is not None
         return self._snapshot
 
@@ -212,27 +210,21 @@ class AmcCloudClient:
                 if delay is not None:
                     await self._sleep(delay)
                 continue
-            self._wake.clear()
             interval = (
-                self._timings.resync_interval
-                if self._connected
-                else self._timings.unavailable_retry
+                self._timings.resync_interval if self.connected else self._timings.unavailable_retry
             )
-            if await self._wait_closed(session, interval):
-                continue
-            if self._wake.is_set():
-                continue
+            # A closed socket or a change in availability restarts the loop.
+            self._wake.clear()
             try:
-                await self.refresh()
-            except AmcCentralUnavailableError:
-                continue
-            except AmcError as err:
-                _LOGGER.debug("Refresh failed, reconnecting: %s", err)
-                await session.close()
+                async with asyncio.timeout(interval):
+                    await self._wake.wait()
+            except TimeoutError:
+                await self._refresh_or_disconnect()
 
     async def close(self) -> None:
         """Disconnect and stop :meth:`run`."""
         self._closing.set()
+        self._wake.set()
         if self._refresh_task is not None and not self._refresh_task.done():
             self._refresh_task.cancel()
             with contextlib.suppress(asyncio.CancelledError):
@@ -260,7 +252,7 @@ class AmcCloudClient:
     async def _set_state(self, target: Target, *, arm: bool, auth: UserAuth | None) -> None:
         session = self._session
         protocol = self._protocol
-        if session is None or session.closed or protocol is None or not self._connected:
+        if session is None or session.closed or protocol is None or not self.connected:
             raise AmcConnectionError("the central is not connected")
         capabilities = protocol.capabilities
         if capabilities.requires_user_pin and auth is None:
@@ -299,7 +291,8 @@ class AmcCloudClient:
             await self._login(session)
             await session.get_states([self._central])
 
-    def _ingest_states(self, reply: Mapping[str, Any]) -> None:
+    def _central_document(self, reply: Mapping[str, Any]) -> dict[str, Any]:
+        """Validate the cloud envelope and merge summaries into a confirmed document."""
         status = reply.get("status")
         if status == STATUS_ERROR:
             if reply.get("message") == MESSAGE_PLEASE_LOGIN:
@@ -319,6 +312,10 @@ class AmcCloudClient:
             if self._raw is None:
                 raise AmcProtocolError("received a summary before the full central state")
             raw = {**self._raw, **{key: value for key, value in raw.items() if key != "data"}}
+        return raw
+
+    def _ingest_states(self, reply: Mapping[str, Any]) -> None:
+        raw = self._central_document(reply)
         protocol = get_protocol(protocol_version(raw))
         try:
             snapshot = protocol.parse(self.central_id, raw)
@@ -326,14 +323,18 @@ class AmcCloudClient:
             raise AmcProtocolError("cannot read the central state") from err
         if not snapshot.partitions:
             raise AmcProtocolError("central has no readable partitions")
+        # A summary or patch needs an existing document, so only a full
+        # state can restore connectivity. Publish it in one notification.
+        restored = not self.connected
+        if restored:
+            if self._snapshot is not None and not self.available:
+                _LOGGER.info("Central is reachable again")
+            self._cancel_grace()
+            self._wake.set()
         self._raw = raw
         self._protocol = protocol
-        changed = snapshot != self._snapshot
-        if changed:
+        if restored or snapshot != self._snapshot:
             self._snapshot = snapshot
-        if not self._connected and reply.get("layout") != LAYOUT_LIST:
-            self._set_connected(True, log=self._worked)
-        elif changed:
             self._notify()
 
     def _handle_message(self, message: dict[str, Any]) -> None:
@@ -356,7 +357,7 @@ class AmcCloudClient:
             _LOGGER.debug("Ignoring push %s", command)
 
     def _apply_patch(self, operations: Any) -> None:
-        if self._raw is None or not self._connected:
+        if self._raw is None:
             return
         document = {"centrals": {self.central_id: self._raw}}
         if not isinstance(operations, list) or apply_patch(document, operations):
@@ -368,9 +369,8 @@ class AmcCloudClient:
             self._invalidate(refresh=True)
 
     def _invalidate(self, *, refresh: bool) -> None:
-        was_connected = self._connected
-        self._raw = None
-        self._set_connected(False, "no confirmed central state")
+        was_connected = self.connected
+        self._set_unavailable("no confirmed central state")
         if was_connected and refresh:
             self._schedule_refresh()
 
@@ -378,18 +378,20 @@ class AmcCloudClient:
         if self._closing.is_set() or (self._refresh_task and not self._refresh_task.done()):
             return
         self._refresh_task = asyncio.get_running_loop().create_task(
-            self._background_refresh(), name="amc_cloud refresh"
+            self._refresh_or_disconnect(), name="amc_cloud refresh"
         )
 
-    async def _background_refresh(self) -> None:
+    async def _refresh_or_disconnect(self) -> None:
+        """Handle periodic and push-triggered refreshes the same way."""
+        session = self._session
         try:
             await self.refresh()
         except AmcCentralUnavailableError:
             pass
         except AmcError as err:
-            _LOGGER.debug("Background refresh failed: %s", err)
-            if self._session is not None:
-                await self._session.close()
+            _LOGGER.debug("Refresh failed, reconnecting: %s", err)
+            if session is not None:
+                await session.close()
 
     async def _reconnect(self) -> float | None:
         """Try to connect once; return the delay before the next try, if any."""
@@ -403,7 +405,7 @@ class AmcCloudClient:
         except AmcCentralAuthError:
             self._central_auth_failures += 1
             retries = self._timings.central_auth_retries
-            if not self._worked or self._central_auth_failures >= retries:
+            if self._snapshot is None or self._central_auth_failures >= retries:
                 raise
             return max(self._timings.central_auth_retry, self._backoff())
         except AmcError as err:
@@ -412,28 +414,24 @@ class AmcCloudClient:
         return None
 
     def _backoff(self) -> float:
-        timings = self._timings
-        delay = min(
-            timings.reconnect_max, math.ldexp(timings.reconnect_min, self._reconnect_attempts)
-        )
-        self._reconnect_attempts = min(self._reconnect_attempts + 1, 16)
+        delay = min(self._reconnect_delay, self._timings.reconnect_max)
+        self._reconnect_delay = delay * 2
         return delay * random.uniform(0.8, 1.2)
 
     async def _drop_session(self) -> None:
-        self._raw = None
         session, self._session = self._session, None
         grace = self._timings.disconnect_grace
         if self._closing.is_set():
-            self._set_connected(False, log=False)
-        elif self._connected and grace > 0:
+            self._set_unavailable()
+        elif self.connected and grace > 0:
             # Start once per outage, independent of login attempts and backoff.
-            self._connected = False
+            self._raw = None
             self._grace_timer = asyncio.get_running_loop().call_later(
-                grace, self._set_connected, False, "connection lost"
+                grace, self._set_unavailable, "connection lost"
             )
             self._notify()
-        elif self._connected:
-            self._set_connected(False, "connection lost")
+        elif self.connected:
+            self._set_unavailable("connection lost")
         if session is not None:
             await session.close()
 
@@ -442,36 +440,19 @@ class AmcCloudClient:
             async with asyncio.timeout(delay):
                 await self._closing.wait()
 
-    async def _wait_closed(self, session: AmcCloudSession, delay: float) -> bool:
-        """Wait up to ``delay`` seconds, or until woken.
-
-        Return True if the session or the client closed meanwhile.
-        """
-        closed = asyncio.ensure_future(session.wait_closed())
-        closing = asyncio.ensure_future(self._closing.wait())
-        woken = asyncio.ensure_future(self._wake.wait())
-        waiters = {closed, closing, woken}
-        try:
-            await asyncio.wait(waiters, timeout=delay, return_when=asyncio.FIRST_COMPLETED)
-        finally:
-            for waiter in waiters:
-                waiter.cancel()
-            await asyncio.gather(*waiters, return_exceptions=True)
-        return session.closed or self._closing.is_set()
-
-    def _set_connected(self, connected: bool, reason: str = "", *, log: bool = True) -> None:
-        """End any grace period on resync, invalid state, timeout or shutdown."""
-        was_available = self.available
+    def _cancel_grace(self) -> None:
         if self._grace_timer is not None:
             self._grace_timer.cancel()
             self._grace_timer = None
-        elif self._connected == connected:
+
+    def _set_unavailable(self, reason: str | None = None) -> None:
+        """Invalidate the document immediately, retaining only the last snapshot."""
+        if not self.available:
             return
-        self._connected = connected
+        self._raw = None
+        self._cancel_grace()
         self._wake.set()
-        if log and connected and not was_available:
-            _LOGGER.info("Central is reachable again")
-        elif log and not connected:
+        if reason:
             _LOGGER.warning("Central is unavailable: %s", reason)
         self._notify()
 

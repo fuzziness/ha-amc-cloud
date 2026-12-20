@@ -16,6 +16,7 @@ docs/protocol.md. Observed on an X412/3.73:
   (never observed yet).
 """
 
+from collections import defaultdict
 from collections.abc import Iterable, Mapping
 from types import MappingProxyType
 from typing import Any, Final
@@ -67,10 +68,6 @@ _LEVEL_KINDS: Final = {SystemItemKind.GSM_SIGNAL, SystemItemKind.BATTERY}
 # shows them as a percentage rounded down.
 _LEVEL_SCALE: Final = 15
 
-# JSON booleans: the cloud silently ignores 1 and null (tested on X412/3.73).
-_STATE_ARM: Final = True
-_STATE_DISARM: Final = False
-
 
 def _flag(states: Mapping[str, Any], key: str) -> bool:
     value = states.get(key)
@@ -90,12 +87,15 @@ def _int(value: Any) -> int | None:
 def _section(raw: Mapping[str, Any], index: int) -> list[Mapping[str, Any]]:
     data = raw.get("data")
     for section in data if isinstance(data, list) else ():
-        if isinstance(section, Mapping) and _int(section.get("index")) == index:
-            items = section.get("list")
-            if isinstance(items, list):
-                if index in _SECTION_KINDS and not all(isinstance(item, Mapping) for item in items):
-                    raise AmcProtocolError("invalid partition list")
-                return [item for item in items if isinstance(item, Mapping)]
+        if not isinstance(section, Mapping) or _int(section.get("index")) != index:
+            continue
+        items = section.get("list")
+        if not isinstance(items, list):
+            continue
+        entries = [item for item in items if isinstance(item, Mapping)]
+        if index in _SECTION_KINDS and len(entries) != len(items):
+            raise AmcProtocolError("invalid partition list")
+        return entries
     if index in _SECTION_KINDS:
         raise AmcProtocolError("missing partition section")
     return []
@@ -154,49 +154,41 @@ def _level(states: Mapping[str, Any]) -> int | None:
 class ProtocolV1:
     """Adapter for protocol version 1."""
 
-    @property
-    def version(self) -> int:
-        """Return the protocol version."""
-        return 1
-
-    @property
-    def capabilities(self) -> Capabilities:
-        """Version 1 needs no user PIN and supports whole-central commands."""
-        return Capabilities(requires_user_pin=False, whole_central_command=True)
+    version: Final = 1
+    capabilities: Final = Capabilities(requires_user_pin=False, whole_central_command=True)
 
     def parse(self, central_id: str, raw: Mapping[str, Any]) -> CentralSnapshot:
         """Build a snapshot from a version 1 central document."""
         model, firmware = parse_model_firmware(raw.get("status"))
         partitions: list[Partition] = []
-        groups_by_area: dict[int, set[str]] = {}
+        groups_by_area: defaultdict[int, set[str]] = defaultdict(set)
         for index, name, states, group in _entries(raw, SECTION_GROUPS):
             partition = self._partition(PartitionKind.GROUP, index, name, states)
             partitions.append(partition)
             for area_index in _children(group):
-                groups_by_area.setdefault(area_index, set()).add(partition.key)
+                groups_by_area[area_index].add(partition.key)
 
-        parents_by_zone: dict[int, set[str]] = {}
+        parents_by_zone: defaultdict[int, set[str]] = defaultdict(set)
         for index, name, states, area in _entries(raw, SECTION_AREAS):
             partition = self._partition(PartitionKind.AREA, index, name, states)
             partitions.append(partition)
-            parents = {partition.key, *groups_by_area.get(index, ())}
+            parents = {partition.key, *groups_by_area[index]}
             for zone_index in _children(area):
-                parents_by_zone.setdefault(zone_index, set()).update(parents)
-        zones = {
-            index: Zone(
+                parents_by_zone[zone_index].update(parents)
+        zones = {}
+        for index, name, states, zone in _entries(raw, SECTION_ZONES):
+            opened = _flag(states, "bit_opened")
+            included = _flag(states, "bit_on")
+            zones[index] = Zone(
                 index=index,
                 name=name,
-                open=_flag(states, "bit_opened"),
+                open=opened,
                 alarm=_flag(states, "redalert"),
-                fault=_flag(states, "anomaly") and not _flag(states, "bit_opened"),
-                bypassed=not _flag(states, "bit_on"),
-                armed=_flag(states, "bit_armed") and _flag(states, "bit_on"),
-                partitions=frozenset(_filter_memberships(zone)).union(
-                    parents_by_zone.get(index, ())
-                ),
+                fault=_flag(states, "anomaly") and not opened,
+                bypassed=not included,
+                armed=_flag(states, "bit_armed") and included,
+                partitions=frozenset(_filter_memberships(zone) | parents_by_zone[index]),
             )
-            for index, name, states, zone in _entries(raw, SECTION_ZONES)
-        }
         system = tuple(
             SystemItem(
                 index=index,
@@ -245,7 +237,8 @@ class ProtocolV1:
         self, target: Target, *, arm: bool, auth: UserAuth | None
     ) -> dict[str, Any]:
         """Return group, index and state; version 1 sends no user PIN."""
-        state = _STATE_ARM if arm else _STATE_DISARM
+        # The cloud expects a JSON boolean and silently ignores 1 and null.
+        state = bool(arm)
         if isinstance(target, WholeCentral):
             return {"group": -1, "index": -1, "state": state}
         return {
