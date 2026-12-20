@@ -45,5 +45,5 @@ class AmcEntity(CoordinatorEntity[AmcCoordinator]):
     @property
     @override
     def available(self) -> bool:
-        """Return True while the cloud and the central are reachable."""
+        """Include the grace period for the last confirmed state."""
         return super().available and self.coordinator.client.available

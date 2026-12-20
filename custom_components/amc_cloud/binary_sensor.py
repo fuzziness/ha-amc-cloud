@@ -192,4 +192,4 @@ class AmcCloudConnection(AmcEntity, BinarySensorEntity):
     @override
     def is_on(self) -> bool:
         """Return True while connected."""
-        return self.coordinator.client.available
+        return self.coordinator.client.connected

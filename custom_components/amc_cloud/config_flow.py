@@ -40,6 +40,7 @@ from .client import (
     AmcError,
     AmcRateLimitedError,
     CentralSnapshot,
+    Timings,
     UnsupportedProtocolError,
     validate_account,
 )
@@ -49,6 +50,7 @@ from .const import (
     CONF_CENTRAL_PASSWORD,
     CONF_CENTRAL_USERNAME,
     CONF_CODE_ARM_REQUIRED,
+    CONF_DISCONNECT_GRACE,
     CONF_HOME_PARTITIONS,
     CONF_NIGHT_PARTITIONS,
     CONF_USER_INDEX,
@@ -255,7 +257,7 @@ class AmcCloudConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class AmcOptionsFlow(OptionsFlowWithReload):
-    """Codes and the partitions behind away, home and night."""
+    """Codes, mode mappings and connection settings."""
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Show the options."""
@@ -281,6 +283,13 @@ class AmcOptionsFlow(OptionsFlowWithReload):
             probatio.Optional(CONF_AWAY_PARTITIONS, default=default_away(coordinator)): partitions,
             probatio.Optional(CONF_HOME_PARTITIONS, default=[]): partitions,
             probatio.Optional(CONF_NIGHT_PARTITIONS, default=[]): partitions,
+            probatio.Optional(
+                CONF_DISCONNECT_GRACE, default=Timings().disconnect_grace
+            ): NumberSelector(
+                NumberSelectorConfig(
+                    min=0, max=300, step=1, mode=NumberSelectorMode.BOX, unit_of_measurement="s"
+                )
+            ),
         }
         capabilities = coordinator.client.capabilities
         if capabilities is not None and capabilities.requires_user_pin:

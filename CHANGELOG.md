@@ -5,6 +5,18 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Cloud connection switches off immediately on disconnect. Other entities
+  retain their last known state for up to 12 seconds by default, configurable
+  in the integration options. Brief drops no longer trigger availability
+  warnings. Commands stay blocked until a full state arrives.
+
+### Fixed
+
+- Respect the 10-minute login cooldown when the cloud rate limits a login
+  during a state refresh.
+
 ## [0.3.2] - 2026-12-20
 
 ### Changed

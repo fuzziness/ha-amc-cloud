@@ -17,9 +17,16 @@ from .client import (
     AmcError,
     AmcRateLimitedError,
     CentralCredentials,
+    Timings,
     UnsupportedProtocolError,
 )
-from .const import CONF_CENTRAL_ID, CONF_CENTRAL_PASSWORD, CONF_CENTRAL_USERNAME, DOMAIN
+from .const import (
+    CONF_CENTRAL_ID,
+    CONF_CENTRAL_PASSWORD,
+    CONF_CENTRAL_USERNAME,
+    CONF_DISCONNECT_GRACE,
+    DOMAIN,
+)
 from .coordinator import AmcConfigEntry, AmcCoordinator
 from .entity import central_device_info
 
@@ -36,8 +43,11 @@ PLATFORMS: list[Platform] = [
 LOGIN_COOLDOWN: HassKey[dict[str, float]] = HassKey(f"{DOMAIN}_login_cooldown")
 
 
-def create_client(hass: HomeAssistant, data: dict[str, str]) -> AmcCloudClient:
+def create_client(
+    hass: HomeAssistant, data: dict[str, str], *, disconnect_grace: float | None = None
+) -> AmcCloudClient:
     """Build a client from config entry data."""
+    timings = Timings(disconnect_grace=disconnect_grace) if disconnect_grace is not None else None
     return AmcCloudClient(
         async_get_clientsession(hass),
         data[CONF_EMAIL],
@@ -47,6 +57,7 @@ def create_client(hass: HomeAssistant, data: dict[str, str]) -> AmcCloudClient:
             username=data[CONF_CENTRAL_USERNAME],
             password=data[CONF_CENTRAL_PASSWORD],
         ),
+        timings=timings,
     )
 
 
@@ -61,7 +72,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: AmcConfigEntry) -> None:
             retry_after=remaining,
         )
 
-    client = create_client(hass, dict(entry.data))
+    client = create_client(
+        hass, dict(entry.data), disconnect_grace=entry.options.get(CONF_DISCONNECT_GRACE)
+    )
     try:
         await client.connect()
     except (AmcAuthError, AmcCentralAuthError) as err:

@@ -51,6 +51,21 @@ AMC Plus app ──WebSocket, JSON──► AMC cloud ◄──SSL, IP1 or XGPRS
 as integers of arbitrary size 📱: with more than 53 children they would exceed
 2^53 🔎. A client must not turn them into floating-point numbers.
 
+### Connection loss
+
+The grace period is a local display policy. After a disconnect the client
+discards the patch base, blocks commands and keeps the last snapshot for up
+to 12 seconds by default. The first attempt is immediate. If it fails quickly,
+there is time for a retry after roughly 5 seconds. Only a valid
+full state on the new session ends the outage successfully. A failed retry
+never moves the deadline.
+
+⚠️ **Unverified third-party reference.** [vermut/ha_amc_alarm's client](https://github.com/vermut/ha_amc_alarm/blob/718bb597f49e5e9891f6c04a6ee4d5537aae1140/custom_components/amc_alarm/amc_alarm_api/api.py)
+uses a 5-second offline delay, a 30-second heartbeat with autoping, staged
+retries up to 600 seconds and a 600-second minimum for throttling or a
+transient central login rejection. These are implementation choices.
+This client keeps its 50-second heartbeat and existing retry intervals.
+
 ## Account messages
 
 They involve no central. The integration uses only `loginUser`.

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import AsyncGenerator, Generator
-from typing import Any
+from dataclasses import replace
 from unittest.mock import patch
 
 import aiohttp
@@ -15,6 +15,7 @@ from pytest_homeassistant.common import MockConfigEntry
 from custom_components.amc_cloud.client import (
     AmcCloudClient,
     CentralCredentials,
+    Timings,
     validate_account,
 )
 from custom_components.amc_cloud.const import (
@@ -47,24 +48,28 @@ ENTRY_DATA = {
 def cloud_client(fake_cloud: FakeAmcCloud, websession: aiohttp.ClientSession) -> Generator[None]:
     """Point every client the integration creates to the fake cloud."""
 
-    def create_client(hass: HomeAssistant, data: dict[str, Any]) -> AmcCloudClient:
+    def create_client(
+        session: aiohttp.ClientSession,
+        email: str,
+        password: str,
+        central: CentralCredentials,
+        *,
+        timings: Timings | None,
+    ) -> AmcCloudClient:
         return AmcCloudClient(
             websession,
-            data[CONF_EMAIL],
-            data[CONF_PASSWORD],
-            CentralCredentials(
-                data[CONF_CENTRAL_ID], data[CONF_CENTRAL_USERNAME], data[CONF_CENTRAL_PASSWORD]
-            ),
+            email,
+            password,
+            central,
             url=fake_cloud.url,
-            timings=FAST,
+            timings=replace(FAST, disconnect_grace=timings.disconnect_grace) if timings else FAST,
         )
 
     async def validate(_: aiohttp.ClientSession, email: str, password: str) -> None:
         await validate_account(websession, email, password, url=fake_cloud.url, timings=FAST)
 
     with (
-        patch("custom_components.amc_cloud.create_client", create_client),
-        patch("custom_components.amc_cloud.config_flow.create_client", create_client),
+        patch("custom_components.amc_cloud.AmcCloudClient", create_client),
         patch("custom_components.amc_cloud.config_flow.validate_account", validate),
     ):
         yield

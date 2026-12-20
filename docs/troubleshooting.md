@@ -12,15 +12,24 @@
 
 ## Entities are unavailable
 
-The binary sensor **Cloud connection** tells whether the central is reachable
-through the cloud. When it is off, every other entity is unavailable. The
-integration reconnects by itself, waiting longer after each failed attempt (up
-to 5 minutes). A single warning is logged when the connection is lost and an
-info message when it comes back.
+The **Cloud connection** sensor switches off as soon as the session drops.
+Other entities keep their last known values during the **Disconnection grace
+period** (12 seconds by default). Check **Cloud connection** in automations
+that need live data. Commands are blocked until a full state arrives.
 
-If the cloud rejects the credentials after they worked, the integration first
-retries a few times (the cloud sometimes reports a wrong central login for a
-while) and then asks you to sign in again.
+The first reconnect attempt is immediate. Later attempts use exponential
+backoff with jitter and do not extend the grace period. A short interruption
+leaves a `Connection closed:` debug message. If the grace period expires,
+the integration marks the other entities unavailable and logs one warning.
+It logs recovery when a full state arrives, even if the values are unchanged.
+
+An explicit offline report or invalid data makes entities unavailable
+immediately (`no confirmed central state`). Login errors and rate limits
+also bypass the grace period.
+
+If the cloud rejects previously working central credentials, the integration
+retries a few times before asking you to sign in again. Rejected account
+credentials trigger reauthentication immediately.
 
 ## A state looks wrong
 

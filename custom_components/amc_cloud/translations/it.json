@@ -74,7 +74,8 @@
           "away_partitions": "Gruppi e aree per «Fuori casa»",
           "home_partitions": "Gruppi e aree per «In casa»",
           "night_partitions": "Gruppi e aree per «Notte»",
-          "user_index": "Numero utente della centrale"
+          "user_index": "Numero utente della centrale",
+          "disconnect_grace": "Tolleranza alle disconnessioni"
         },
         "data_description": {
           "code": "Se impostato, Home Assistant lo chiede prima di disinserire. Lascia vuoto per non usare codici.",
@@ -82,7 +83,8 @@
           "away_partitions": "Inseriti da «Inserisci fuori casa» sul pannello della centrale. Finché non scegli, il primo gruppo programmato nella centrale.",
           "home_partitions": "Inseriti da «Inserisci in casa» sul pannello della centrale. Lascia vuoto per nascondere la modalità.",
           "night_partitions": "Inseriti da «Inserisci notte» sul pannello della centrale. Lascia vuoto per nascondere la modalità.",
-          "user_index": "Numero dell'utente della centrale di cui si usa il PIN."
+          "user_index": "Numero dell'utente della centrale di cui si usa il PIN.",
+          "disconnect_grace": "Per quanti secondi mostrare l’ultimo stato noto durante la riconnessione. Imposta 0 per disattivare la tolleranza. Il sensore Connessione cloud si aggiorna subito."
         }
       }
     },

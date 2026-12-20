@@ -129,6 +129,7 @@ disabilitate.
 | Codice | Se impostato, Home Assistant lo chiede prima di disinserire. Lascia vuoto per non usare codici. |
 | Chiedi il codice anche per inserire | Se disattivato, il codice serve solo per disinserire. |
 | Gruppi e aree per «Fuori casa», «In casa», «Notte» | Quali gruppi e aree della tua centrale inserisce ciascuna modalità del pannello della centrale: vedi sotto. |
+| Tolleranza alle disconnessioni | Per quanti secondi mostrare l'ultimo stato noto durante la riconnessione. Il valore predefinito è 12, regolabile da 0 a 300. Con 0 le entità diventano subito non disponibili. |
 
 #### Le modalità del pannello della centrale
 
@@ -183,9 +184,18 @@ accesso, assistenti vocali.
 L'integrazione tiene aperta verso il cloud AMC una connessione WebSocket per
 centrale, accede con il tuo account e riceve ogni variazione appena avviene.
 Ogni 10 minuti ricarica comunque lo stato completo, per sicurezza. Se la
-connessione cade si ricollega con attese crescenti; se il cloud rifiuta le
-credenziali ti chiede di accedere di nuovo. I dettagli del protocollo sono in
-[docs/protocol.md](docs/protocol.md) (in inglese).
+connessione cade prova subito a ricollegarsi, poi attende sempre più a lungo
+tra i tentativi. Se il cloud rifiuta le credenziali ti chiede di accedere di nuovo.
+
+Il sensore **Connessione cloud** segnala subito la caduta. Per impostazione
+predefinita i pannelli e gli altri sensori mostrano l'ultimo stato noto per
+un massimo di 12 secondi dalla prima interruzione, poi diventano non disponibili.
+Se il cloud segnala che la centrale è fuori linea o lo stato ricevuto non è
+valido, diventano non disponibili subito. I dati tornano aggiornati e i comandi
+sono di nuovo possibili solo dopo aver ricevuto lo stato completo. I comandi
+richiesti durante la disconnessione non vengono messi in coda.
+
+I dettagli del protocollo sono in [docs/protocol.md](docs/protocol.md) (in inglese).
 
 ## Problemi e rimozione
 

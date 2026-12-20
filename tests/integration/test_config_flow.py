@@ -15,6 +15,7 @@ from custom_components.amc_cloud.const import (
     CONF_CENTRAL_PASSWORD,
     CONF_CENTRAL_USERNAME,
     CONF_CODE_ARM_REQUIRED,
+    CONF_DISCONNECT_GRACE,
     CONF_NIGHT_PARTITIONS,
     DOMAIN,
 )
@@ -159,16 +160,19 @@ async def test_reconfigure(hass: HomeAssistant, init_integration: MockConfigEntr
 async def test_options(hass: HomeAssistant, init_integration: MockConfigEntry) -> None:
     result = await hass.config_entries.options.async_init(init_integration.entry_id)
     assert result["step_id"] == "init"
+    assert result["data_schema"]({})[CONF_DISCONNECT_GRACE] == 12
     options = {
         CONF_CODE: "1234",
         CONF_CODE_ARM_REQUIRED: False,
         CONF_AWAY_PARTITIONS: ["group_0"],
         CONF_NIGHT_PARTITIONS: ["group_1"],
+        CONF_DISCONNECT_GRACE: 5,
     }
     result = await hass.config_entries.options.async_configure(result["flow_id"], options)
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     assert init_integration.options[CONF_CODE] == "1234"
+    assert init_integration.options[CONF_DISCONNECT_GRACE] == 5
     state = hass.states.get("alarm_control_panel.home")
     assert state is not None
     assert state.attributes["code_format"] == "number"

@@ -12,6 +12,7 @@ async def async_get_config_entry_diagnostics(
     snapshot = entry.runtime_data.data
     return {
         "available": entry.runtime_data.client.available,
+        "connected": entry.runtime_data.client.connected,
         "model": snapshot.model,
         "firmware": snapshot.firmware,
         "protocol_version": snapshot.protocol_version,

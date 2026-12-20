@@ -74,7 +74,8 @@
           "away_partitions": "Groups and areas for \"Away\"",
           "home_partitions": "Groups and areas for \"Home\"",
           "night_partitions": "Groups and areas for \"Night\"",
-          "user_index": "Central user number"
+          "user_index": "Central user number",
+          "disconnect_grace": "Disconnection grace period"
         },
         "data_description": {
           "code": "If set, Home Assistant asks for it before disarming. Leave empty for no code.",
@@ -82,7 +83,8 @@
           "away_partitions": "Armed by \"Arm away\" on the central panel. Until you choose, the first group programmed in the central.",
           "home_partitions": "Armed by \"Arm home\" on the central panel. Leave empty to hide the mode.",
           "night_partitions": "Armed by \"Arm night\" on the central panel. Leave empty to hide the mode.",
-          "user_index": "Number of the central user whose PIN is used."
+          "user_index": "Number of the central user whose PIN is used.",
+          "disconnect_grace": "How long to show the last known state while reconnecting. Set to 0 to disable the grace period. The Cloud connection sensor updates immediately."
         }
       }
     },

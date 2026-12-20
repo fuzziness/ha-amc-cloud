@@ -39,6 +39,7 @@ class FakeAmcCloud:
         self.central_status: tuple[int, str] | None = None
         self.please_login_once = False
         self.bare_states_once = False
+        self.hold_states = False
         self.received: list[dict[str, Any]] = []
         self.logins = 0
         self.connections: list[web.WebSocketResponse] = []
@@ -120,7 +121,8 @@ class FakeAmcCloud:
                             }
                         )
                         continue
-                    await self._states(ws, data)
+                    if not self.hold_states:
+                        await self._states(ws, data)
         finally:
             self.connections.remove(ws)
         return ws

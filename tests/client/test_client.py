@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 from collections.abc import AsyncIterator, Callable
 import contextlib
+from dataclasses import replace
 import json
 import logging
 
@@ -26,6 +27,7 @@ from custom_components.amc_cloud.client import (
     CentralCredentials,
     PartitionKind,
     PartitionRef,
+    Timings,
     UnsupportedProtocolError,
 )
 
@@ -136,7 +138,7 @@ async def test_rate_limited(fake_cloud: FakeAmcCloud, amc_client: AmcCloudClient
     fake_cloud.login_status = "too many requests"
     with pytest.raises(AmcRateLimitedError) as err:
         await amc_client.connect()
-    assert err.value.retry_after > 0
+    assert err.value.retry_after == 600
 
 
 async def test_wrong_central_login(
@@ -229,7 +231,10 @@ async def test_bad_patch_triggers_a_reload(
 
 @pytest.mark.parametrize("failure", ["missing_sections", "invalid_partition", "partial_patch"])
 async def test_unconfirmed_state_blocks_commands_until_full_refresh(
-    amc_client: AmcCloudClient, fake_cloud: FakeAmcCloud, failure: str
+    amc_client: AmcCloudClient,
+    fake_cloud: FakeAmcCloud,
+    failure: str,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     before = await amc_client.connect()
     session = amc_client._session
@@ -252,6 +257,7 @@ async def test_unconfirmed_state_blocks_commands_until_full_refresh(
     session._handle_text(json.dumps(message))
     assert amc_client.snapshot is before
     assert not amc_client.available
+    assert "no confirmed central state" in caplog.text
     with pytest.raises(AmcConnectionError):
         await amc_client.arm(GROUP_1)
     assert not fake_cloud.sent("setStates")
@@ -418,12 +424,182 @@ async def test_commands_need_a_connection(amc_client: AmcCloudClient) -> None:
 
 
 async def test_run_reconnects_after_a_drop(
-    fake_cloud: FakeAmcCloud, amc_client: AmcCloudClient
+    fake_cloud: FakeAmcCloud, amc_client: AmcCloudClient, caplog: pytest.LogCaptureFixture
 ) -> None:
-    await amc_client.connect()
+    caplog.set_level(logging.DEBUG, logger="custom_components.amc_cloud.client")
+    before = await amc_client.connect()
+    changes: list[tuple[bool, bool]] = []
+    amc_client.add_listener(lambda: changes.append((amc_client.connected, amc_client.available)))
+    fake_cloud.hold_states = True
     async with running(amc_client):
         await fake_cloud.drop()
-        await eventually(lambda: fake_cloud.logins == 2 and amc_client.available)
+        await fake_cloud.wait_for("getStates", count=2)
+        assert changes == [(False, True)]
+        assert amc_client.snapshot is before
+        timer = amc_client._grace_timer
+        assert timer is not None
+        # A new session has logged in but has no confirmed state yet.
+        with pytest.raises(AmcConnectionError):
+            await amc_client.arm(GROUP_1)
+        assert not fake_cloud.sent("setStates")
+        await fake_cloud.push_states()
+        await eventually(lambda: amc_client.connected)
+        assert changes == [(False, True), (True, True)]
+        assert timer.cancelled()
+
+        await fake_cloud.drop()
+        await fake_cloud.wait_for("getStates", count=3)
+        next_timer = amc_client._grace_timer
+        assert next_timer is not None
+        assert next_timer.when() > timer.when()
+        fake_cloud.central["realName"] = "Updated"
+        await fake_cloud.push_states()
+        await eventually(lambda: amc_client.connected)
+        assert amc_client.snapshot is not None
+        assert amc_client.snapshot.name == "Updated"
+        assert changes == [(False, True), (True, True)] * 2
+        assert "Connection closed: connection closed by the AMC cloud" in caplog.text
+        assert not [record for record in caplog.records if record.levelno >= logging.WARNING]
+
+
+async def test_failed_resync_keeps_original_deadline_and_backoff(
+    fake_cloud: FakeAmcCloud,
+    amc_client: AmcCloudClient,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    before = await amc_client.connect()
+    fake_cloud.hold_states = True
+    delays: list[float] = []
+    retry = asyncio.Event()
+
+    async def sleep(delay: float) -> None:
+        delays.append(delay)
+        if len(delays) == 3:
+            await retry.wait()
+
+    monkeypatch.setattr(amc_client, "_sleep", sleep)
+    monkeypatch.setattr("random.uniform", lambda low, high: 1.0)
+    amc_client._timings = replace(FAST, disconnect_grace=0.5, reconnect_min=5, reconnect_max=10)
+    async with running(amc_client):
+        try:
+            await fake_cloud.drop()
+            await fake_cloud.wait_for("getStates", count=2)
+            deadline = amc_client._grace_timer
+            assert deadline is not None
+            for count in (3, 4):
+                await fake_cloud.drop()
+                await fake_cloud.wait_for("getStates", count=count)
+                assert amc_client._grace_timer is deadline
+                assert amc_client.snapshot is before
+            await fake_cloud.drop()
+            await eventually(lambda: not amc_client.available)
+            assert delays == [5, 10, 10]
+            assert not amc_client.connected
+            assert amc_client.snapshot is before
+            assert caplog.messages.count("Central is unavailable: connection lost") == 1
+            fake_cloud.central["realName"] = "Resynced"
+            fake_cloud.hold_states = False
+        finally:
+            retry.set()
+        # The reader publishes the snapshot before connect() resumes and resets backoff.
+        await eventually(lambda: amc_client.connected and amc_client._reconnect_attempts == 0)
+        assert amc_client.available
+        assert amc_client.snapshot is not None
+        assert amc_client.snapshot.name == "Resynced"
+
+
+async def test_invalid_resync_ends_grace_immediately(
+    fake_cloud: FakeAmcCloud, amc_client: AmcCloudClient, caplog: pytest.LogCaptureFixture
+) -> None:
+    before = await amc_client.connect()
+    fake_cloud.hold_states = True
+    async with running(amc_client):
+        await fake_cloud.drop()
+        await fake_cloud.wait_for("getStates", count=2)
+        await fake_cloud.push(
+            {"command": "getStates", "layout": "list", "centrals": {CENTRAL_ID: {"statusID": 1}}}
+        )
+        await eventually(lambda: not amc_client.available)
+        assert "no confirmed central state" in caplog.text
+        assert amc_client.snapshot is before
+        await fake_cloud.wait_for("getStates", count=3)
+        assert not amc_client.connected
+        await fake_cloud.push_states()
+        await eventually(lambda: amc_client.connected)
+
+
+async def test_close_cancels_grace(
+    fake_cloud: FakeAmcCloud, amc_client: AmcCloudClient, caplog: pytest.LogCaptureFixture
+) -> None:
+    await amc_client.connect()
+    fake_cloud.hold_states = True
+    async with running(amc_client):
+        await fake_cloud.drop()
+        await fake_cloud.wait_for("getStates", count=2)
+        timer = amc_client._grace_timer
+        assert timer is not None
+    assert timer.cancelled()
+    assert not amc_client.available
+    assert "Central is unavailable" not in caplog.text
+
+
+async def test_close_during_reconnect_login(
+    fake_cloud: FakeAmcCloud, amc_client: AmcCloudClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await amc_client.connect()
+    login = fake_cloud._login
+
+    async def close_before_reply(ws: web.WebSocketResponse, data: dict[str, object]) -> bool:
+        await amc_client.close()
+        return await login(ws, data)
+
+    monkeypatch.setattr(fake_cloud, "_login", close_before_reply)
+    async with running(amc_client) as task:
+        await fake_cloud.drop()
+        async with asyncio.timeout(3):
+            await task
+        assert not amc_client.available
+        assert len(fake_cloud.sent("getStates")) == 1
+
+
+@pytest.mark.parametrize("during_refresh", [False, True])
+async def test_run_respects_rate_limit(
+    fake_cloud: FakeAmcCloud,
+    amc_client: AmcCloudClient,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    during_refresh: bool,
+) -> None:
+    await amc_client.connect()
+    delays: list[float] = []
+    original_sleep = amc_client._sleep
+
+    async def sleep(delay: float) -> None:
+        delays.append(delay)
+        await original_sleep(delay)
+
+    monkeypatch.setattr(amc_client, "_sleep", sleep)
+    async with running(amc_client):
+        fake_cloud.login_status = "too many requests"
+        if during_refresh:
+            fake_cloud.please_login_once = True
+            await fake_cloud.push({"command": "checkCentrals"})
+        else:
+            await fake_cloud.drop()
+        await eventually(lambda: bool(delays))
+        assert fake_cloud.logins == 2
+        assert delays == [pytest.approx(600, abs=1)]
+        assert not amc_client.connected
+        assert not amc_client.available
+        assert "rate limiting logins" in caplog.text
+
+
+async def test_default_backoff(amc_client: AmcCloudClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    amc_client._timings = Timings()
+    monkeypatch.setattr("random.uniform", lambda low, high: 1.0)
+    assert [amc_client._backoff() for _ in range(8)] == [5, 10, 20, 40, 80, 160, 300, 300]
+    assert amc_client._timings.central_auth_retry == 60
 
 
 async def test_run_reports_unavailable_central_and_recovers(
@@ -460,6 +636,7 @@ async def test_run_tolerates_transient_central_login_errors(
         fake_cloud.central_status = (0, "wrong login X412/3.73")
         await fake_cloud.drop()
         await eventually(lambda: fake_cloud.logins >= 3)
+        assert not client.available
         fake_cloud.central_status = None
         await eventually(lambda: client.available)
 

@@ -22,7 +22,7 @@ import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.amc_cloud.client import AmcCloudClient, Capabilities, UserAuth
-from custom_components.amc_cloud.const import CONF_CODE_ARM_REQUIRED
+from custom_components.amc_cloud.const import CONF_CODE_ARM_REQUIRED, CONF_DISCONNECT_GRACE
 from custom_components.amc_cloud.diagnostics import async_get_config_entry_diagnostics
 
 from ..fake_cloud import CENTRAL_ID, FakeAmcCloud
@@ -207,6 +207,39 @@ async def test_push_updates_entities(
     await eventually(lambda: state_of(hass, "binary_sensor.home_zone_0") == "on")
 
 
+@pytest.mark.parametrize("grace", [None, 0, 1])
+async def test_cloud_drop_and_resync(
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+    fake_cloud: FakeAmcCloud,
+    grace: int | None,
+) -> None:
+    if grace is not None:
+        await _set_options(hass, init_integration, {CONF_DISCONNECT_GRACE: grace})
+    cloud = "binary_sensor.home_cloud_connection"
+    zone = "binary_sensor.home_zone_0"
+    requests = len(fake_cloud.sent("getStates"))
+    fake_cloud.hold_states = True
+    await fake_cloud.drop()
+    await fake_cloud.wait_for("getStates", count=requests + 1)
+    assert state_of(hass, cloud) == "off"
+    if grace != 0:
+        assert state_of(hass, CENTRAL_PANEL) == AlarmControlPanelState.ARMED_AWAY
+        assert state_of(hass, zone) == "off"
+        assert state_of(hass, "sensor.home_battery") == "100"
+    if grace is not None:
+        await eventually(lambda: state_of(hass, CENTRAL_PANEL) == STATE_UNAVAILABLE)
+        assert state_of(hass, zone) == STATE_UNAVAILABLE
+        assert state_of(hass, "sensor.home_battery") == STATE_UNAVAILABLE
+        assert state_of(hass, cloud) == "off"
+    fake_cloud.central["data"][2]["list"][0]["states"]["bit_opened"] = 1
+    await fake_cloud.push_states()
+    await eventually(lambda: state_of(hass, cloud) == "on")
+    assert state_of(hass, CENTRAL_PANEL) == AlarmControlPanelState.ARMED_AWAY
+    assert state_of(hass, zone) == "on"
+    assert state_of(hass, "sensor.home_battery") == "100"
+
+
 async def test_unavailable_central(
     hass: HomeAssistant, init_integration: MockConfigEntry, fake_cloud: FakeAmcCloud
 ) -> None:
@@ -250,6 +283,7 @@ async def test_lost_credentials_start_reauth(
     await eventually(lambda: bool(hass.config_entries.flow.async_progress()))
     flow = hass.config_entries.flow.async_progress()[0]
     assert flow["context"]["source"] == "reauth"
+    assert state_of(hass, CENTRAL_PANEL) == STATE_UNAVAILABLE
 
 
 async def test_diagnostics_hide_secrets(
@@ -259,6 +293,7 @@ async def test_diagnostics_hide_secrets(
     snapshot = init_integration.runtime_data.data
     assert diagnostics == {
         "available": True,
+        "connected": True,
         "model": "X412",
         "firmware": "3.73",
         "protocol_version": 1,

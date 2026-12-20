@@ -11,6 +11,7 @@ CONF_CENTRAL_PASSWORD: Final = "central_password"
 
 # Options
 CONF_CODE_ARM_REQUIRED: Final = "code_arm_required"
+CONF_DISCONNECT_GRACE: Final = "disconnect_grace"
 CONF_USER_INDEX: Final = "user_index"
 CONF_AWAY_PARTITIONS: Final = "away_partitions"
 CONF_HOME_PARTITIONS: Final = "home_partitions"

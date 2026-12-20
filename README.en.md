@@ -126,6 +126,7 @@ Entities you disabled in Home Assistant stay disabled.
 | Code | If set, Home Assistant asks for it before disarming. Leave empty for no code. |
 | Ask the code to arm too | If off, the code is needed only to disarm. |
 | Groups and areas for "Away", "Home", "Night" | Which groups and areas of your central each mode of the central panel arms: see below. |
+| Disconnection grace period | How long to show the last known state while reconnecting. The default is 12 seconds, adjustable from 0 to 300. Set to 0 to make entities unavailable immediately. |
 
 #### The modes of the central panel
 
@@ -176,9 +177,17 @@ arm and disarm the alarm: users, automations, access tokens, voice assistants.
 The integration keeps one WebSocket connection per central open to the AMC
 cloud, logs in with your account and receives every change as it happens. Every
 10 minutes it reloads the whole state anyway, to be safe. If the connection
-drops it reconnects with increasing delays; if the cloud rejects the credentials
-it asks you to sign in again. Protocol details are in
-[docs/protocol.md](docs/protocol.md).
+drops it tries to reconnect immediately, then waits longer after each failed
+attempt. If the cloud rejects the credentials it asks you to sign in again.
+
+The **Cloud connection** sensor switches off immediately. By default, panels
+and other sensors show the last known state for up to 12 seconds from the
+first disconnect, then become unavailable. If the cloud reports the central
+offline or sends invalid state, they become unavailable immediately. Updates
+and commands resume only after the integration receives the full state.
+Commands requested while disconnected are never queued.
+
+Protocol details are in [docs/protocol.md](docs/protocol.md).
 
 ## Troubleshooting and removal
 
