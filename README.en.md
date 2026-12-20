@@ -91,9 +91,7 @@ can change it to *motion* in the entity settings ("Show as").
 
 Requires Home Assistant 2026.11 or later.
 
-1. Click the button above, or in Home Assistant open **Settings → Marketplace**,
-   choose **Custom repositories** and add `https://github.com/fuzziness/ha-amc-cloud`
-   as an integration.
+1. In Home Assistant, open **Settings → Marketplace** and search for **AMC Cloud**.
 2. Install **AMC Cloud** and restart Home Assistant.
 3. Go to **Settings → Devices & services → Add integration** and search for
    **AMC Cloud**.
@@ -112,6 +110,14 @@ The central needs its IP or GPRS module and the *Abilita servizio Cloud*
 parameter on. According to the manual, with *Telegestione* set to 2 (remote
 programming) the app is inactive: most likely this integration too, since it
 uses the same channel.
+
+### Update zones after changing the central
+
+Existing sensors update their state automatically. If you add a zone on the
+central, go to **Settings → Devices & services → AMC Cloud**, open the **⋮**
+menu next to your central and select **Reload**. The integration uses your
+saved credentials to read the zone list again and create the new entities.
+Entities you disabled in Home Assistant stay disabled.
 
 ### Options
 

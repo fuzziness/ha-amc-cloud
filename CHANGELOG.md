@@ -5,6 +5,13 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-20
+
+### Changed
+
+- Document how to find AMC Cloud in the Marketplace and reload the integration
+  to discover zones added on the central.
+
 ## [0.3.1] - 2026-12-18
 
 ### Fixed

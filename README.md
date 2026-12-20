@@ -94,9 +94,7 @@ movimento puoi cambiarlo in *movimento* dalle impostazioni dell'entità
 
 Serve Home Assistant 2026.11 o successivo.
 
-1. Premi il pulsante qui sopra, oppure in Home Assistant apri
-   **Impostazioni → Marketplace**, scegli **Repository personalizzati** e
-   aggiungi `https://github.com/fuzziness/ha-amc-cloud` come integrazione.
+1. In Home Assistant apri **Impostazioni → Marketplace** e cerca **AMC Cloud**.
 2. Installa **AMC Cloud** e riavvia Home Assistant.
 3. Vai in **Impostazioni → Dispositivi e servizi → Aggiungi integrazione** e
    cerca **AMC Cloud**.
@@ -114,6 +112,15 @@ Sulla centrale devono essere attivi il modulo IP o GPRS e il parametro
 *Abilita servizio Cloud*. Secondo il manuale, con *Telegestione* impostata a 2
 (programmazione remota) l'app risulta inattiva: con ogni probabilità vale anche
 per questa integrazione, che usa lo stesso canale.
+
+### Aggiornare le zone dopo una modifica in centrale
+
+Lo stato dei sensori già presenti si aggiorna automaticamente. Se aggiungi
+una zona in centrale, vai in **Impostazioni → Dispositivi e servizi → AMC Cloud**,
+apri il menu **⋮** accanto alla tua centrale e scegli **Ricarica**.
+L’integrazione usa le credenziali salvate, rilegge l’elenco delle zone e crea
+le entità nuove. Le entità che hai disabilitato in Home Assistant restano
+disabilitate.
 
 ### Opzioni
 
