@@ -5,12 +5,16 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-20
+
 ### Changed
 
 - Cloud connection switches off immediately on disconnect. Other entities
   retain their last known state for up to 12 seconds by default, configurable
   in the integration options. Brief drops no longer trigger availability
   warnings. Commands stay blocked until a full state arrives.
+- Entities now subscribe directly to client updates. Setup, reauthentication
+  and reconfiguration share the same central validation.
 
 ### Fixed
 
